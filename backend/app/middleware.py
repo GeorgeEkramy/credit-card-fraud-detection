@@ -19,11 +19,20 @@ LATENCY = Histogram("http_request_duration_seconds", "Request latency", ["method
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9\-]{8,64}$")
 _DOCS_PATHS = ("/docs", "/openapi.json")
+_SERVICE_PATHS = ("/api/", "/healthz", "/readyz", "/metrics", *_DOCS_PATHS)
+# What the pages need when this process serves them; the same policy as deploy/nginx/security-headers.conf.
+_PAGE_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+}
 
 
 class SecurityHeadersMiddleware:
-    def __init__(self, app, hsts: bool):
-        self.app, self.hsts = app, hsts
+    def __init__(self, app, hsts: bool, site: bool = False):
+        self.app, self.hsts, self.site = app, hsts, site
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -38,7 +47,12 @@ class SecurityHeadersMiddleware:
                 headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
                 headers["Cross-Origin-Resource-Policy"] = "same-origin"
                 headers["Cache-Control"] = "no-store"
-                if not scope["path"].startswith(_DOCS_PATHS):
+                if self.site and not scope["path"].startswith(_SERVICE_PATHS):
+                    headers.update(_PAGE_HEADERS)
+                    # Built files carry a hash in their name, so they never change.
+                    hashed = scope["path"].startswith("/assets/") and message["status"] == 200
+                    headers["Cache-Control"] = "public, max-age=31536000, immutable" if hashed else "no-cache"
+                elif not scope["path"].startswith(_DOCS_PATHS):
                     headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
                 if self.hsts:
                     headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"

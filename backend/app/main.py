@@ -26,6 +26,7 @@ from .infrastructure.guard_model import LightGBMRiskModel
 from .infrastructure.rate_limit import build_rate_limiter
 from .infrastructure.scorer import EnsembleScorer
 from .middleware import BodyLimitMiddleware, ObservabilityMiddleware, SecurityHeadersMiddleware
+from .site import Site
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
-    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.production)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.production, site=bool(settings.static_dir))
     app.add_middleware(ObservabilityMiddleware)
 
     _add_error_handlers(app)
@@ -76,9 +77,14 @@ def create_app(
         app.include_router(router, prefix="/api/v1")
     app.include_router(health.router)
 
-    @app.get("/metrics", include_in_schema=False)
-    def metrics() -> PlainTextResponse:
-        return PlainTextResponse(generate_latest())
+    if settings.static_dir:
+        # One public container: no proxy hides /metrics, so it is not offered at all.
+        app.mount("/", Site(directory=settings.static_dir, html=True), name="site")
+    else:
+
+        @app.get("/metrics", include_in_schema=False)
+        def metrics() -> PlainTextResponse:
+            return PlainTextResponse(generate_latest())
 
     return app
 

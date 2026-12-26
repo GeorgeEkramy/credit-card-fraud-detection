@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
 
-from ...core.errors import AuthenticationError, PermissionDeniedError
+from ...core.errors import AuthenticationError, NotFoundError, PermissionDeniedError
 from ...services.auth import AuthService, Session
 from ..deps import User, auth_service, client_ip, enforce_limit, ip_limit
 from ..schemas import LoginRequest, SessionResponse
@@ -44,6 +44,18 @@ def login(body: LoginRequest, request: Request, response: Response, auth: Auth) 
     # Also limit per account, so a distributed guessing attack is slowed too.
     enforce_limit(request, f"login-user:{body.username.lower()}", request.app.state.settings.limit_login)
     return _respond(request, response, auth.login(body.username, body.password, client_ip(request)))
+
+
+@router.get("/demo")
+def demo_offered(request: Request) -> dict:
+    return {"available": request.app.state.settings.demo}
+
+
+@router.post("/demo", dependencies=[Depends(_csrf_guard), ip_limit("limit_login")])
+def demo(request: Request, response: Response, auth: Auth) -> SessionResponse:
+    if not request.app.state.settings.demo:
+        raise NotFoundError("The demo is not open on this server.")
+    return _respond(request, response, auth.demo_login(client_ip(request)))
 
 
 @router.post("/refresh", dependencies=[Depends(_csrf_guard), ip_limit("limit_default")])

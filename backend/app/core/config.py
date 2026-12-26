@@ -1,11 +1,12 @@
 """Settings from environment variables (prefix ``FRAUD_``). Secrets have no defaults."""
 
 import logging
+import re
 import secrets
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./fraud.db"
     rate_limit_storage: str = "memory://"  # redis://host:6379 to share limits across replicas
     artifacts_dir: str = "artifacts"
+    static_dir: str = ""  # serve the built web app from here too (one-container hosting)
+    demo: bool = False  # let visitors enter a shared analyst account without a password
 
     jwt_secret: SecretStr = SecretStr("")
     access_token_minutes: int = Field(15, ge=1, le=60)
@@ -36,6 +39,12 @@ class Settings(BaseSettings):
     limit_batch: str = "10/minute"
     max_body_bytes: int = 2_000_000
     max_batch_size: int = Field(1000, ge=1, le=10_000)
+
+    @field_validator("database_url")
+    @classmethod
+    def _installed_driver(cls, url: str) -> str:
+        """Hosted PostgreSQL hands out postgres:// or postgresql:// addresses: name the driver we ship."""
+        return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
 
     @property
     def production(self) -> bool:
