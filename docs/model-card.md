@@ -43,12 +43,18 @@ from `Time`.
 The neural network has the best test score and was **not** chosen: picking it for that would be tuning on the test
 set.
 
+A later round tried to do better: five-seed averaging of the boosted models and every combination of five models.
+The best cross-validation score was unchanged (0.785, the same three models), so nothing was replaced. One averaged
+combination scored 0.814 on the test period against 0.803, but it did not win cross-validation, and the test period
+had already been looked at, so it does not count. The limit here is the data: two days, anonymised inputs and no
+card history.
+
 ## Performance on the test period
 
 | Metric | Value |
 |---|---|
 | PR-AUC | 0.803 (95% bootstrap interval 0.714 to 0.882) |
-| ROC-AUC | 0.991 |
+| ROC-AUC | 0.990 |
 | Threshold | 0.0254 (probability) |
 | Precision / recall / F1 | 0.536 / 0.797 / 0.641 |
 | Confusion | 59 caught, 15 missed, 51 false alarms, 56,621 correctly passed |
