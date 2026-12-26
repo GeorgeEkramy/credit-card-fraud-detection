@@ -1,0 +1,85 @@
+@import "@fontsource/fira-sans/latin-400.css";
+@import "@fontsource/fira-sans/latin-500.css";
+@import "@fontsource/fira-sans/latin-600.css";
+@import "@fontsource/fira-code/latin-500.css";
+@import "@fontsource/fira-code/latin-600.css";
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --raised: #eef1f6;
+  --line: #dfe3ea;
+  --ink: #161b26;
+  --ink-soft: #545e70;
+  --brand: #1d4ed8;
+  --brand-ink: #ffffff;
+  --danger: #b4232c;
+  --ok: #15703a;
+  --warn: #93500a;
+  --series-legit: #257de0;
+  --series-fraud: #d93a3f;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0c1017;
+  --surface: #141a24;
+  --raised: #1d2533;
+  --line: #2a3445;
+  --ink: #e8ebf1;
+  --ink-soft: #9aa5b8;
+  --brand: #7aaefc;
+  --brand-ink: #0b1220;
+  --danger: #ff8a8a;
+  --ok: #5fd68f;
+  --warn: #f4bd50;
+  --series-legit: #4a9bef;
+  --series-fraud: #f07273;
+}
+
+@theme inline {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, monospace;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
