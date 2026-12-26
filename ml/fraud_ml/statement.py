@@ -12,7 +12,8 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404
 import tempfile
 from pathlib import Path
 
@@ -187,8 +188,12 @@ def run_engine(model_path: Path, windows: list) -> list[dict]:
     with tempfile.TemporaryDirectory() as folder:
         source, target = Path(folder) / "windows.json", Path(folder) / "results.json"
         source.write_text(json.dumps(windows), encoding="utf-8")
-        subprocess.run(  # noqa: S603 - fixed script, paths we created
-            ["node", "scripts/evaluate-checker.ts", str(model_path.resolve()), str(source), str(target)],  # noqa: S607
+        node = shutil.which("node")
+        if node is None:
+            raise RuntimeError("Node 24 is needed to check the browser engine")
+        # Safe: our own script, run on files written just above. No user input reaches the command.
+        subprocess.run(  # noqa: S603  # nosec B603
+            [node, "scripts/evaluate-checker.ts", str(model_path.resolve()), str(source), str(target)],
             cwd=ENGINE_DIR,
             check=True,
         )
