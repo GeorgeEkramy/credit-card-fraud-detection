@@ -160,7 +160,8 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
     audit.check(page, f"{label} overview")
     audit.walk_focus(page, f"{label} overview focus")
 
-    for name in ["My statement", "Score", "Guard", "Batch", "History", "Monitoring", "Insights", "Admin"]:
+    pages = "My statement,Score,Guard,Loan risk,Batch,History,Monitoring,Insights,Admin"
+    for name in pages.split(","):
         menu = page.get_by_role("button", name=say("Menu"), exact=True)  # small screens fold it away
         if menu.is_visible():
             menu.click()
@@ -175,6 +176,14 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
             page.get_by_role("meter").wait_for()
             audit.check(page, f"{label} score result")
             audit.walk_focus(page, f"{label} score focus")
+        if name == "Loan risk":
+            page.get_by_role("button", name=say("Assess"), exact=True).click()
+            page.get_by_role("heading", name=say("Estimated risk")).wait_for()
+            audit.check(page, f"{label} loan risk result")
+            audit.walk_focus(page, f"{label} loan risk focus")
+            for view in ["Many borrowers", "How good is it?"]:
+                page.locator("label", has_text=say(view)).click()
+                audit.check(page, f"{label} loan risk {view.lower()}")
         if name == "Guard":
             page.get_by_role("button", name=say("Make an example card")).click()
             expect(page.get_by_label(say("Card token"))).to_have_value(re.compile("^demo-"))

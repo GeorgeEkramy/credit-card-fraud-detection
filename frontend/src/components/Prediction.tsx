@@ -37,7 +37,7 @@ export function RiskMeter({ probability, threshold }: { probability: number; thr
   );
 }
 
-export function Contributions({ items, label }: { items: Contribution[]; label?: (feature: string) => string }) {
+export function Contributions({ items, label, note }: { items: Contribution[]; label?: (feature: string) => string; note?: string }) {
   if (items.length === 0)
     return <p className="text-sm text-ink-soft">{t("In a batch, reasons are worked out for flagged transactions only.")}</p>;
   const largest = Math.max(...items.map((item) => Math.abs(item.value)), 1e-9);
@@ -45,7 +45,7 @@ export function Contributions({ items, label }: { items: Contribution[]; label?:
     <div>
       <h3 className="text-sm font-semibold">{t("Why this score")}</h3>
       <p className="mb-3 text-xs text-ink-soft">
-        {t("Right of the line pushes towards fraud, left towards legitimate. Longer bars matter more. Values are in log-odds, the model's internal score.")}
+        {note ?? t("Right of the line pushes towards fraud, left towards legitimate. Longer bars matter more. Values are in log-odds, the model's internal score.")}
       </p>
       <ul className="space-y-1.5">
         {items.map(({ feature, value }) => (

@@ -1,4 +1,4 @@
-# Credit Card Fraud Detection
+# Sentinel: card fraud and repayment risk
 
 **[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)**, in ten languages.
 
@@ -6,6 +6,8 @@
   leaves your browser.
 - [Sign in → Try the demo](https://sentinel-fraud-ebon.vercel.app/login) to score transactions, watch the real-time
   guard and review alerts. Demo visitors share their records.
+- [Loan risk](https://sentinel-fraud-ebon.vercel.app/credit): how likely a borrower is to miss payments, why, and
+  what lending would be worth.
 - [Create a free account](https://sentinel-fraud-ebon.vercel.app/register) to keep your records to yourself. No email
   is asked for; a recovery code resets a forgotten password.
 
@@ -20,7 +22,8 @@ The first visit after a quiet spell takes a few seconds while the server wakes.
 Scores card transactions for fraud, explains every alert, and gives analysts a console to review them. Anyone can
 also [check their own statement](#check-my-statement) privately in the browser. It covers
 the whole path: data analysis, model selection, a hardened API, a React console, containers, load and security
-testing, and Terraform for AWS, Azure and Google Cloud.
+testing, and Terraform for AWS, Azure and Google Cloud. The same site also estimates
+[repayment risk](#repayment-risk) for business loans, card holders and companies.
 
 ![Overview page of the analyst console](docs/screenshots/overview.png)
 
@@ -120,7 +123,16 @@ CSV to retrain on.
 
 ## Repayment risk
 
-The other question a lender asks: will this borrower pay back? Each model is judged on data it never saw.
+The other question a lender asks: will this borrower pay back? The **Loan risk** page answers it for one borrower
+or a file of up to 1,000.
+
+![The loan risk page: estimated risk, the reasons for it and whether lending would pay](docs/screenshots/loan-risk.png)
+
+- **The reasons**, and which change the borrower could make would lower the risk.
+- **Whether lending pays**, from your own profit if repaid and loss if not.
+- **How far to trust it**: test scores, predicted against observed, results by group and by year.
+
+Each model is judged on data it never saw. The last row is trained and documented, but not on the page yet.
 
 | Borrower | Learned from | ROC-AUC | Note |
 |---|---|---|---|
@@ -334,6 +346,8 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 | `GET /guard/recent`, `/guard/policy` | Latest decisions; cost settings and what they would have done |
 | `POST /guard/policy/preview`, `PATCH /guard/policy` | Try costs; save them (administrators only) |
 | `GET /model`, `/model/samples`, `/model/drift` | Model card, example transactions, drift |
+| `POST /credit/{business,cardholder,company}/score`, `/batch` | Repayment risk for one borrower or up to 1,000 |
+| `GET /credit/models`, `/credit/history` | Inputs and quality of each model; your own assessments |
 | `GET`, `POST /users`, `GET /audit` | Administrators only |
 
 ### Real-time guard

@@ -208,7 +208,7 @@ export function Table({ caption, head, children, className }: { caption: string;
         <thead className="text-xs text-ink-soft uppercase">
           <tr>
             {head.map((column) => (
-              <th key={column} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+              <th key={column} scope="col" className="px-3 py-2 text-start font-medium whitespace-nowrap">
                 {column}
               </th>
             ))}
