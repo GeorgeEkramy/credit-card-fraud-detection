@@ -48,6 +48,7 @@ services:
       FRAUD_ADMIN_PASSWORD: ${FRAUD_ADMIN_PASSWORD:?set FRAUD_ADMIN_PASSWORD in .env}
       FRAUD_ALLOWED_HOSTS: ${FRAUD_ALLOWED_HOSTS:-["localhost","127.0.0.1"]}
       FRAUD_CORS_ORIGINS: "[]" # the console is same-origin
+      FRAUD_SIGNUP: ${FRAUD_SIGNUP:-false} # true lets anyone create an account
       # Safe only because the API publishes no port and the proxy overwrites X-Forwarded-For.
       FORWARDED_ALLOW_IPS: "*"
       FRAUD_LIMIT_DEFAULT: ${FRAUD_LIMIT_DEFAULT:-300/minute}

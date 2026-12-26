@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -126,6 +127,29 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
     page.goto(f"{base}/login")
     page.get_by_label(say("Username")).wait_for()
     audit.check(page, f"{label} sign in")
+    page.get_by_role("button", name=say("Forgot your password?")).click()
+    audit.check(page, f"{label} reset password")
+    page.get_by_role("button", name=say("Sign in instead")).click()
+    create = page.get_by_role("button", name=say("Create an account"))
+    if create.count():  # only where sign-up is open
+        create.click()
+        page.get_by_label(say("Username")).fill(f"audit-{secrets.token_hex(4)}")
+        secret = secrets.token_urlsafe(18)
+        page.get_by_label(say("Password"), exact=True).fill(secret)
+        audit.check(page, f"{label} create account")
+        page.get_by_role("button", name=say("Create account")).click()
+        page.get_by_text(say("Your recovery code")).wait_for()
+        audit.check(page, f"{label} recovery code")
+        page.get_by_role("button", name=say("I saved it, continue")).click()
+        page.goto(f"{base}/account")  # the session comes back from its cookie
+        page.get_by_role("heading", name=say("My account")).wait_for()
+        audit.check(page, f"{label} account")
+        audit.walk_focus(page, f"{label} account focus")
+        page.get_by_label(say("Current password")).last.fill(secret)
+        page.get_by_label(say("I understand this cannot be undone")).check()
+        page.get_by_role("button", name=say("Delete my account")).click()
+        page.get_by_role("heading", name=say("Find the charges you should look at")).wait_for()
+        page.goto(f"{base}/login")
     page.get_by_label(say("Username")).fill("admin")
     page.get_by_label(say("Password"), exact=True).fill(password)
     page.get_by_role("button", name=say("Sign in")).click()
@@ -139,7 +163,7 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
             menu.click()
             if name == "Score":
                 audit.check(page, f"{label} menu")
-        page.get_by_role("link", name=say(name)).click()
+        page.get_by_role("link", name=say(name), exact=True).click()
         page.get_by_role("heading", level=1).wait_for()
         audit.check(page, f"{label} {name.lower()}")
         if name == "Score":
