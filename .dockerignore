@@ -1,4 +1,4 @@
-# Send only what the two images copy. Everything else, including data and secrets, stays out.
+# Send only what the images copy. Everything else, including data and secrets, stays out.
 *
 !pyproject.toml
 !README.md
@@ -8,6 +8,7 @@
 !artifacts
 !frontend
 !deploy
+!docs/figures
 **/__pycache__
 **/node_modules
 **/dist

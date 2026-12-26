@@ -85,6 +85,19 @@ jobs:
           for service in api web; do
             docker compose exec -T "$service" id -u | grep -vx 0
           done
+      - name: The single container used for hosting, with a database address as hosts give it
+        run: |
+          docker build --quiet --file Dockerfile.vercel --tag hosted .
+          docker network create hosted
+          docker run --detach --name hosted-db --network hosted -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+          sleep 10
+          docker run --detach --name hosted --network hosted --publish 8090:8000 \
+            -e DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@hosted-db:5432/postgres" \
+            -e FRAUD_JWT_SECRET -e FRAUD_ADMIN_PASSWORD -e FRAUD_DEMO=true hosted
+          for _ in $(seq 60); do curl --fail --silent http://localhost:8090/healthz && break; sleep 2; done
+          python3 deploy/smoke_test.py http://localhost:8090 || { docker logs --tail=100 hosted; exit 1; }
+          docker rm --force hosted hosted-db
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"

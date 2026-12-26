@@ -126,7 +126,7 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
     audit.check(page, f"{label} overview")
     audit.walk_focus(page, f"{label} overview focus")
 
-    for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Admin"]:
+    for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Insights", "Admin"]:
         menu = page.get_by_role("button", name=say("Menu"), exact=True)  # small screens fold it away
         if menu.is_visible():
             menu.click()

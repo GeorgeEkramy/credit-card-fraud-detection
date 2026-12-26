@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError, UnavailableError
-from ..domain.entities import Principal, Role
+from ..domain.entities import DEMO_USERNAME, Principal, Role
 from ..infrastructure.repositories import (
     SqlAuditLog,
     SqlCardHistory,
@@ -88,6 +88,16 @@ def require_admin(user: User) -> Principal:
 
 
 Admin = Annotated[Principal, Depends(require_admin)]
+
+
+def require_reader(user: User) -> Principal:
+    """Who may read the admin screens: administrators, and demo visitors, who can change nothing."""
+    if user.role is not Role.ADMIN and user.username != DEMO_USERNAME:
+        raise PermissionDeniedError
+    return user
+
+
+Reader = Annotated[Principal, Depends(require_reader)]
 
 
 def enforce_limit(request: Request, key: str, rule: str) -> None:

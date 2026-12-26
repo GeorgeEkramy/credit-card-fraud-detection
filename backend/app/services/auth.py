@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from ..core.errors import AuthenticationError, ConflictError
+from ..core.errors import AuthenticationError, ConflictError, NotFoundError
 from ..core.security import TokenService, new_refresh_token, token_digest
-from ..domain.entities import AuditEvent, Role, User
+from ..domain.entities import DEMO_USERNAME, AuditEvent, Role, User
 from ..domain.ports import AuditLog, PasswordHasher, RefreshTokenStore, UserRepository
 
 
@@ -37,6 +37,14 @@ class AuthService:
             self._audit.record(AuditEvent(username, "login_failed", ip=ip))
             raise AuthenticationError("The username or password is not correct.")
         self._audit.record(AuditEvent(username, "login", ip=ip))
+        return self._open_session(user)
+
+    def demo_login(self, ip: str) -> Session:
+        """The shared visitor account. An administrator closes the demo by disabling it."""
+        user = self._users.get_by_username(DEMO_USERNAME)
+        if not user or not user.active or user.role != Role.ANALYST:
+            raise NotFoundError("The demo is not open on this server.")
+        self._audit.record(AuditEvent(DEMO_USERNAME, "demo_login", ip=ip))
         return self._open_session(user)
 
     def refresh(self, refresh_token: str, ip: str) -> Session:

@@ -4,13 +4,14 @@
 """
 
 import logging
+import secrets
 
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from .core.config import Settings, get_settings
 from .core.security import Argon2Hasher
-from .domain.entities import Role
+from .domain.entities import DEMO_USERNAME, Role
 from .domain.ports import PasswordHasher
 from .infrastructure.db import build_sessions, create_schema
 from .infrastructure.repositories import SqlUserRepository
@@ -26,15 +27,21 @@ def run(settings: Settings, sessions: sessionmaker, hasher: PasswordHasher) -> N
     password = settings.admin_password.get_secret_value()
     with sessions() as session:
         users = SqlUserRepository(session)
-        if users.get_by_username(settings.admin_username):
-            return
-        if len(password) < 12:
+
+        def ensure(username: str, secret: str, role: Role) -> None:
+            if users.get_by_username(username):
+                return
+            try:
+                users.add(username, hasher.hash(secret), role)
+            except IntegrityError:
+                session.rollback()
+
+        if settings.demo:  # nobody is told this password: visitors enter without one
+            ensure(DEMO_USERNAME, secrets.token_urlsafe(32), Role.ANALYST)
+        if len(password) >= 12:
+            ensure(settings.admin_username, password, Role.ADMIN)
+        elif not users.get_by_username(settings.admin_username):
             logger.warning("no administrator created: set FRAUD_ADMIN_PASSWORD (12+ characters)")
-            return
-        try:
-            users.add(settings.admin_username, hasher.hash(password), Role.ADMIN)
-        except IntegrityError:
-            session.rollback()
 
 
 if __name__ == "__main__":

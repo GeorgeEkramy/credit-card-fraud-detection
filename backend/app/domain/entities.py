@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
+DEMO_USERNAME = "demo-visitor"  # the shared account of the optional public demo
+
 
 class Role(StrEnum):
     ANALYST = "analyst"
