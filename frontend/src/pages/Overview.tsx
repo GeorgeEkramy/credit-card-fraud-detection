@@ -11,10 +11,11 @@ const tooltip = {
   labelStyle: { color: "var(--ink-soft)" },
 };
 
-function ThresholdExplorer({ card }: { card: ModelCard }) {
-  const table = card.curves.thresholds;
-  const deployed = table.reduce((best, row, i) => (Math.abs(row.threshold - card.threshold) < Math.abs(table[best]!.threshold - card.threshold) ? i : best), 0);
-  const [index, setIndex] = useState(deployed);
+export function ThresholdExplorer({ card }: { card: ModelCard }) {
+  // The live setting joins the grid, so the slider opens on exactly the headline numbers.
+  const live = card.metrics.test.at_threshold;
+  const table = [...card.curves.thresholds, live].sort((a, b) => a.threshold - b.threshold);
+  const [index, setIndex] = useState(() => table.indexOf(live));
   const point = table[index]!;
   const saved = card.metrics.test.cost_without_model - point.cost;
 
@@ -80,7 +81,7 @@ function PrecisionRecall({ card }: { card: ModelCard }) {
             <XAxis dataKey="recall" type="number" domain={[0, 1]} tickFormatter={(v: number) => percent(v, 0)} {...axis} />
             <YAxis domain={[0, 1]} width={44} tickFormatter={(v: number) => percent(v, 0)} {...axis} />
             <Tooltip {...tooltip} formatter={(value) => [percent(Number(value)), "Precision"]} labelFormatter={(value) => `Recall ${percent(Number(value))}`} />
-            <Line dataKey="precision" type="stepAfter" stroke="var(--series-fraud)" strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line dataKey="precision" type="stepBefore" stroke="var(--series-fraud)" strokeWidth={2} dot={false} isAnimationActive={false} />
             <ReferenceDot x={point.recall} y={point.precision} r={5} fill="var(--ink)" stroke="var(--surface)" strokeWidth={2} />
           </LineChart>
         </ResponsiveContainer>
