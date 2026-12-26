@@ -1,7 +1,8 @@
 # Credit Card Fraud Detection
 
-**[▶ Try the live demo](https://georgeekramy.github.io/credit-card-fraud-detection/)**: check a bank statement for unusual
-charges, in your browser, in ten languages. Nothing is uploaded.
+**[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)** and press **Try the demo**: score transactions, watch the real-time guard, review
+alerts and read the model's graphs, in ten languages. Or [check your own bank statement](https://sentinel-fraud-ebon.vercel.app/check.html), which
+never leaves your browser. (The first visit after a quiet spell takes a few seconds while the server wakes.)
 
 [![CI](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml)
 [![Security](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml)
@@ -132,7 +133,7 @@ flowchart LR
 
 On simulated card histories from a later period than training, it found **89%** of fraud and **82%** of what it
 flagged was fraud. Real statements will differ, and it cannot know that a payment is fraud:
-[results and limits](docs/model-card.md#statement-checker-model). It is [live on GitHub Pages](https://georgeekramy.github.io/credit-card-fraud-detection/); to run it yourself,
+[results and limits](docs/model-card.md#statement-checker-model). It is [live](https://sentinel-fraud-ebon.vercel.app/check.html); to run it yourself,
 `npm run dev` in `frontend/` and open `/check.html`.
 
 ## Ten languages
@@ -352,6 +353,32 @@ rely on one.
 30 concurrent clients on one shared 4 vCPU CI runner; method and caveats in [docs/performance.md](docs/performance.md).
 
 ## Deploy to the cloud
+
+### The live site: one container on Vercel
+
+[`Dockerfile.vercel`](Dockerfile.vercel) builds the web app and the API into one image, served from one origin with the
+same security headers as the nginx setup. CI builds it and runs the end-to-end security checks against it on every
+pull request.
+
+```bash
+vercel link                                  # once
+vercel project update --framework container  # once: otherwise only static files are published
+vercel deploy --prod
+```
+
+| Variable | What it does |
+|---|---|
+| `FRAUD_JWT_SECRET` | Required. 32 or more random characters |
+| `FRAUD_ADMIN_PASSWORD` | Creates the first administrator |
+| `FRAUD_ALLOWED_HOSTS` | `["*.vercel.app"]` |
+| `FRAUD_DEMO` | `true` lets visitors in without an account |
+| `DATABASE_URL` | A PostgreSQL address, for example from Neon. Without it, data is lost when the server sleeps |
+| `PORT` | `8000` |
+
+**The demo account** can score, review and read the admin screens. It cannot add users or change the saved guard
+costs, and it does not see other people's addresses. All visitors share it, so what one types another can read.
+
+### Full infrastructure with Terraform
 
 Terraform for [AWS](infra/aws) (ECS Fargate), [Azure](infra/azure) (Container Apps) and
 [Google Cloud](infra/gcp) (Cloud Run), each with a managed database, cache and secret store. See
