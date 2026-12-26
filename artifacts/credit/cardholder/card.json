@@ -1,0 +1,276 @@
+{
+ "key": "cardholder",
+ "version": "0a6bd7adef3d",
+ "created_at": "2026-12-26T06:48:30+00:00",
+ "sha256": "0a6bd7adef3db10dd6ddb380a48b71f12a5b481322d6f5466a117d58be92ff98",
+ "source": "UCI Default of Credit Card Clients (Taiwan, 2005), CC BY 4.0",
+ "target": "misses the next card payment",
+ "a": 1.11940120316601,
+ "b": 0.1615617589884327,
+ "base_rate": 0.22121942464489,
+ "features": [
+  {
+   "name": "months_late",
+   "label": "Months behind on the latest bill",
+   "kind": "number",
+   "choices": [],
+   "better": -1,
+   "typical": 0.0,
+   "grid": [
+    0.0,
+    2.0
+   ]
+  },
+  {
+   "name": "worst_delay",
+   "label": "Longest delay in the last six months (months)",
+   "kind": "number",
+   "choices": [],
+   "better": 0,
+   "typical": 0.0,
+   "grid": [
+    0.0,
+    2.0
+   ]
+  },
+  {
+   "name": "late_months",
+   "label": "Months with a late payment, out of six",
+   "kind": "number",
+   "choices": [],
+   "better": 0,
+   "typical": 0.0,
+   "grid": [
+    0.0,
+    1.0,
+    3.0,
+    5.0
+   ]
+  },
+  {
+   "name": "used_now",
+   "label": "Share of the credit limit in use now",
+   "kind": "percent",
+   "choices": [],
+   "better": -1,
+   "typical": 0.29778,
+   "grid": [
+    0.0,
+    0.001089655172413793,
+    0.020972,
+    0.29778,
+    0.81925,
+    0.9808136363636364,
+    1.01326
+   ]
+  },
+  {
+   "name": "used_average",
+   "label": "Average share of the limit in use, six months",
+   "kind": "percent",
+   "choices": [],
+   "better": -1,
+   "typical": 0.2721222222222222,
+   "grid": [
+    0.000974,
+    0.0039711538461538465,
+    0.028723333333333333,
+    0.2721222222222222,
+    0.6816333333333333,
+    0.8882119047619048,
+    0.9593833333333334
+   ]
+  },
+  {
+   "name": "paid_last",
+   "label": "Share of the last bill that was paid",
+   "kind": "percent",
+   "choices": [],
+   "better": 1,
+   "typical": 0.10477787091366303,
+   "grid": [
+    0.0,
+    0.033991311637832484,
+    0.04489819821578465,
+    0.10477787091366303,
+    1.0
+   ]
+  },
+  {
+   "name": "paid_average",
+   "label": "Average share of the bill paid, six months",
+   "kind": "percent",
+   "choices": [],
+   "better": 1,
+   "typical": 0.20278626317069154,
+   "grid": [
+    0.03533976550403784,
+    0.038376994901892114,
+    0.048141161670032004,
+    0.20278626317069154,
+    0.8477061170212765,
+    1.0
+   ]
+  }
+ ],
+ "metrics": {
+  "rows": 5999,
+  "bad": 1327,
+  "base_rate": 0.2212035339223204,
+  "roc_auc": 0.7576269278215358,
+  "pr_auc": 0.5277900692703726,
+  "ks": 0.3988419521838321,
+  "brier": 0.1387270491560289
+ },
+ "calibration": [
+  {
+   "predicted": 0.0660836324015591,
+   "observed": 0.07,
+   "rows": 600
+  },
+  {
+   "predicted": 0.07919813742749274,
+   "observed": 0.08833333333333333,
+   "rows": 600
+  },
+  {
+   "predicted": 0.09334885451792199,
+   "observed": 0.095,
+   "rows": 600
+  },
+  {
+   "predicted": 0.1091956042668989,
+   "observed": 0.12166666666666667,
+   "rows": 600
+  },
+  {
+   "predicted": 0.12924061997595987,
+   "observed": 0.15166666666666667,
+   "rows": 600
+  },
+  {
+   "predicted": 0.15008365577083463,
+   "observed": 0.14666666666666667,
+   "rows": 600
+  },
+  {
+   "predicted": 0.18615647634501206,
+   "observed": 0.19,
+   "rows": 600
+  },
+  {
+   "predicted": 0.251715248768516,
+   "observed": 0.25,
+   "rows": 600
+  },
+  {
+   "predicted": 0.4198870368491153,
+   "observed": 0.41333333333333333,
+   "rows": 600
+  },
+  {
+   "predicted": 0.7301878841770661,
+   "observed": 0.6861435726210351,
+   "rows": 599
+  }
+ ],
+ "fairness": {
+  "sex": [
+   {
+    "group": "female",
+    "rows": 3619,
+    "default_rate": 0.20862116606797457,
+    "mean_probability": 0.21535945414075278,
+    "approval_rate": 0.7236805747444045,
+    "false_decline_rate": 0.19134078212290503,
+    "caught_rate": 0.5986754966887418
+   },
+   {
+    "group": "male",
+    "rows": 2380,
+    "default_rate": 0.24033613445378152,
+    "mean_probability": 0.23064799910952305,
+    "approval_rate": 0.6995798319327731,
+    "false_decline_rate": 0.21128318584070796,
+    "caught_rate": 0.5821678321678322
+   }
+  ],
+  "age": [
+   {
+    "group": "18-29",
+    "rows": 1982,
+    "default_rate": 0.22754793138244198,
+    "mean_probability": 0.23542329251450933,
+    "approval_rate": 0.6831483350151363,
+    "false_decline_rate": 0.2201175702155454,
+    "caught_rate": 0.6452328159645233
+   },
+   {
+    "group": "30-39",
+    "rows": 2220,
+    "default_rate": 0.20765765765765765,
+    "mean_probability": 0.2073836185989575,
+    "approval_rate": 0.7346846846846847,
+    "false_decline_rate": 0.19215463331438318,
+    "caught_rate": 0.544468546637744
+   },
+   {
+    "group": "40-49",
+    "rows": 1293,
+    "default_rate": 0.22505800464037123,
+    "mean_probability": 0.22258286950093187,
+    "approval_rate": 0.7215777262180975,
+    "false_decline_rate": 0.18662674650698602,
+    "caught_rate": 0.5945017182130584
+   },
+   {
+    "group": "50 and over",
+    "rows": 504,
+    "default_rate": 0.24603174603174602,
+    "mean_probability": 0.22525367678154964,
+    "approval_rate": 0.7261904761904762,
+    "false_decline_rate": 0.17894736842105263,
+    "caught_rate": 0.5645161290322581
+   }
+  ],
+  "education": [
+   {
+    "group": "graduate school",
+    "rows": 2141,
+    "default_rate": 0.20364315740308267,
+    "mean_probability": 0.19596616041847864,
+    "approval_rate": 0.7547874824848202,
+    "false_decline_rate": 0.16774193548387098,
+    "caught_rate": 0.5481651376146789
+   },
+   {
+    "group": "high school",
+    "rows": 1022,
+    "default_rate": 0.25146771037182,
+    "mean_probability": 0.24923988436751535,
+    "approval_rate": 0.6634050880626223,
+    "false_decline_rate": 0.2457516339869281,
+    "caught_rate": 0.6070038910505836
+   },
+   {
+    "group": "other",
+    "rows": 90,
+    "default_rate": 0.07777777777777778,
+    "mean_probability": 0.15645344470880823,
+    "approval_rate": 0.8777777777777778,
+    "false_decline_rate": 0.12048192771084337,
+    "caught_rate": 0.14285714285714285
+   },
+   {
+    "group": "university",
+    "rows": 2746,
+    "default_rate": 0.22833211944646759,
+    "mean_probability": 0.2330519232020003,
+    "approval_rate": 0.6959213401310997,
+    "false_decline_rate": 0.2104766399244927,
+    "caught_rate": 0.620414673046252
+   }
+  ]
+ },
+ "drift": []
+}

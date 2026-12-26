@@ -1,0 +1,483 @@
+{
+ "key": "business",
+ "version": "5fb4f6bfc5e9",
+ "created_at": "2026-12-26T06:48:27+00:00",
+ "sha256": "5fb4f6bfc5e9661610fdc16dfa5e2e9ed78398a55ba6eddc3fbce9b4c0914d36",
+ "source": "US Small Business Administration 7(a) loans, 2010-2017, public domain",
+ "target": "is written off as a loss",
+ "a": 1.0321507338081306,
+ "b": 0.18987797217712207,
+ "base_rate": 0.07271719913344456,
+ "features": [
+  {
+   "name": "amount",
+   "label": "Loan amount (US$)",
+   "kind": "number",
+   "choices": [],
+   "better": 0,
+   "typical": 100000.0,
+   "grid": [
+    10000.0,
+    15000.0,
+    34000.0,
+    100000.0,
+    350000.0,
+    876000.0,
+    1431000.0
+   ]
+  },
+  {
+   "name": "rate",
+   "label": "Yearly interest rate offered (%)",
+   "kind": "number",
+   "choices": [],
+   "better": 0,
+   "typical": 6.0,
+   "grid": [
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    7.0,
+    8.149999618530273,
+    9.140000343322754
+   ]
+  },
+  {
+   "name": "variable_rate",
+   "label": "Interest rate",
+   "kind": "choice",
+   "choices": [
+    "Fixed",
+    "Variable"
+   ],
+   "better": 0,
+   "typical": 1,
+   "grid": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "guaranteed_share",
+   "label": "Share guaranteed by the government",
+   "kind": "percent",
+   "choices": [],
+   "better": 0,
+   "typical": 0.75,
+   "grid": [
+    0.5,
+    0.75,
+    0.8500000238418579,
+    0.8999999761581421
+   ]
+  },
+  {
+   "name": "jobs",
+   "label": "Jobs the business supports",
+   "kind": "number",
+   "choices": [],
+   "better": 0,
+   "typical": 5.0,
+   "grid": [
+    0.0,
+    2.0,
+    5.0,
+    12.0,
+    28.0,
+    45.0
+   ]
+  },
+  {
+   "name": "sector",
+   "label": "Industry",
+   "kind": "choice",
+   "choices": [
+    "Agriculture",
+    "Mining and utilities",
+    "Construction",
+    "Manufacturing",
+    "Wholesale",
+    "Retail",
+    "Transport and storage",
+    "Information and media",
+    "Finance and property",
+    "Professional services",
+    "Office and support services",
+    "Education",
+    "Health care",
+    "Arts and recreation",
+    "Hotels and food",
+    "Other services",
+    "Not stated"
+   ],
+   "better": 0,
+   "typical": 5,
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ]
+  },
+  {
+   "name": "business_type",
+   "label": "Legal form",
+   "kind": "choice",
+   "choices": [
+    "Corporation",
+    "Individual",
+    "Partnership"
+   ],
+   "better": 0,
+   "typical": 0,
+   "grid": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "name": "business_age",
+   "label": "Age of the business",
+   "kind": "choice",
+   "choices": [
+    "Not open yet",
+    "Under 1 year",
+    "1 to 5 years",
+    "5 years or more",
+    "Not stated"
+   ],
+   "better": 0,
+   "typical": 3,
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "programme",
+   "label": "Loan programme",
+   "kind": "choice",
+   "choices": [
+    "SBA Express Program",
+    "Preferred Lenders Program",
+    "7a General",
+    "Community Express",
+    "Low Documentation Program",
+    "Small Loan Advantage Initiative",
+    "Other programme"
+   ],
+   "better": 0,
+   "typical": 0,
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "name": "franchise",
+   "label": "Franchise",
+   "kind": "choice",
+   "choices": [
+    "No",
+    "Yes"
+   ],
+   "better": 0,
+   "typical": 0,
+   "grid": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "revolving",
+   "label": "Line of credit (not a term loan)",
+   "kind": "choice",
+   "choices": [
+    "No",
+    "Yes"
+   ],
+   "better": 0,
+   "typical": 0,
+   "grid": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "collateral",
+   "label": "Backed by collateral",
+   "kind": "choice",
+   "choices": [
+    "No",
+    "Yes"
+   ],
+   "better": 1,
+   "typical": 1,
+   "grid": [
+    0,
+    1
+   ]
+  }
+ ],
+ "metrics": {
+  "rows": 152264,
+  "bad": 12321,
+  "base_rate": 0.08091866757736563,
+  "roc_auc": 0.6789824903277852,
+  "pr_auc": 0.1432848747645893,
+  "ks": 0.2706452713498053,
+  "brier": 0.07241633603341192
+ },
+ "calibration": [
+  {
+   "predicted": 0.022104101821007378,
+   "observed": 0.01871675313587706,
+   "rows": 15227
+  },
+  {
+   "predicted": 0.03346862608082267,
+   "observed": 0.03414986537072306,
+   "rows": 15227
+  },
+  {
+   "predicted": 0.042397133644205665,
+   "observed": 0.04636500952255861,
+   "rows": 15227
+  },
+  {
+   "predicted": 0.05066945622321674,
+   "observed": 0.052800945688579494,
+   "rows": 15227
+  },
+  {
+   "predicted": 0.0586404571422849,
+   "observed": 0.058058584001050836,
+   "rows": 15226
+  },
+  {
+   "predicted": 0.0672200672087556,
+   "observed": 0.07671088926835676,
+   "rows": 15226
+  },
+  {
+   "predicted": 0.07738382849709474,
+   "observed": 0.09404965191120451,
+   "rows": 15226
+  },
+  {
+   "predicted": 0.09078338107466633,
+   "observed": 0.10922106922369632,
+   "rows": 15226
+  },
+  {
+   "predicted": 0.109396193520942,
+   "observed": 0.14475239721528962,
+   "rows": 15226
+  },
+  {
+   "predicted": 0.1537185810122513,
+   "observed": 0.17437278339682122,
+   "rows": 15226
+  }
+ ],
+ "fairness": {
+  "business age": [
+   {
+    "group": "1 to 5 years",
+    "rows": 26147,
+    "default_rate": 0.09496309328029984,
+    "mean_probability": 0.07258381112304095,
+    "approval_rate": 0.5693196160171339,
+    "false_decline_rate": 0.4066937119675456,
+    "caught_rate": 0.6592831252517116
+   },
+   {
+    "group": "5 years or more",
+    "rows": 69893,
+    "default_rate": 0.06577196571902766,
+    "mean_probability": 0.05904895205918099,
+    "approval_rate": 0.7344655401828509,
+    "false_decline_rate": 0.24816221514334721,
+    "caught_rate": 0.5122906243202089
+   },
+   {
+    "group": "Not open yet",
+    "rows": 23794,
+    "default_rate": 0.09830209296461292,
+    "mean_probability": 0.09010682258200281,
+    "approval_rate": 0.41808859376313356,
+    "false_decline_rate": 0.5583780004660919,
+    "caught_rate": 0.797776827704147
+   },
+   {
+    "group": "Not stated",
+    "rows": 11179,
+    "default_rate": 0.09383665801950085,
+    "mean_probability": 0.08045953121776729,
+    "approval_rate": 0.5275069326415601,
+    "false_decline_rate": 0.4535044422507404,
+    "caught_rate": 0.655862726406101
+   },
+   {
+    "group": "Under 1 year",
+    "rows": 21251,
+    "default_rate": 0.08719589666368642,
+    "mean_probability": 0.07895941714353681,
+    "approval_rate": 0.4962589995764905,
+    "false_decline_rate": 0.4851015568615321,
+    "caught_rate": 0.6988667026443605
+   }
+  ],
+  "legal form": [
+   {
+    "group": "Corporation",
+    "rows": 133488,
+    "default_rate": 0.08112339685964282,
+    "mean_probability": 0.07094016531021582,
+    "approval_rate": 0.6060469854968237,
+    "false_decline_rate": 0.3723330534245347,
+    "caught_rate": 0.6388401514451935
+   },
+   {
+    "group": "Individual",
+    "rows": 16354,
+    "default_rate": 0.08450531979943744,
+    "mean_probability": 0.07152875827729269,
+    "approval_rate": 0.583710407239819,
+    "false_decline_rate": 0.394803633449105,
+    "caught_rate": 0.6490593342981187
+   },
+   {
+    "group": "Not stated",
+    "rows": 5,
+    "default_rate": 0.6,
+    "mean_probability": 0.09696384999019936,
+    "approval_rate": 0.2,
+    "false_decline_rate": 1.0,
+    "caught_rate": 0.6666666666666666
+   },
+   {
+    "group": "Partnership",
+    "rows": 2417,
+    "default_rate": 0.04426975589573852,
+    "mean_probability": 0.04404460338291217,
+    "approval_rate": 0.8953247827885809,
+    "false_decline_rate": 0.09913419913419913,
+    "caught_rate": 0.22429906542056074
+   }
+  ]
+ },
+ "drift": [
+  {
+   "period": 2010,
+   "rows": 39308,
+   "default_rate": 0.09331433804823445,
+   "mean_probability": 0.09730563058530019,
+   "psi": 0.07768473784392968,
+   "roc_auc": 0.7263828534343802,
+   "part": [
+    "train"
+   ]
+  },
+  {
+   "period": 2011,
+   "rows": 44671,
+   "default_rate": 0.07044838933536299,
+   "mean_probability": 0.08123771329494302,
+   "psi": 0.0018741470944858183,
+   "roc_auc": 0.7145562420982063,
+   "part": [
+    "train"
+   ]
+  },
+  {
+   "period": 2012,
+   "rows": 37817,
+   "default_rate": 0.06462701959436232,
+   "mean_probability": 0.07280833555147649,
+   "psi": 0.02163663314320518,
+   "roc_auc": 0.6973232378824816,
+   "part": [
+    "train"
+   ]
+  },
+  {
+   "period": 2013,
+   "rows": 38840,
+   "default_rate": 0.06235839340885685,
+   "mean_probability": 0.06996448191918886,
+   "psi": 0.0441899287916023,
+   "roc_auc": 0.7112490459092311,
+   "part": [
+    "train"
+   ]
+  },
+  {
+   "period": 2014,
+   "rows": 43994,
+   "default_rate": 0.06687275537573305,
+   "mean_probability": 0.06687555204549753,
+   "psi": 0.08510691384316157,
+   "roc_auc": 0.6653994009222969,
+   "part": [
+    "val"
+   ]
+  },
+  {
+   "period": 2015,
+   "rows": 52347,
+   "default_rate": 0.07282174718704033,
+   "mean_probability": 0.06771042282159108,
+   "psi": 0.07244272847478007,
+   "roc_auc": 0.6614250206820598,
+   "part": [
+    "test"
+   ]
+  },
+  {
+   "period": 2016,
+   "rows": 52257,
+   "default_rate": 0.0786688864649712,
+   "mean_probability": 0.06950045308219463,
+   "psi": 0.04943595527987761,
+   "roc_auc": 0.6785820081651223,
+   "part": [
+    "test"
+   ]
+  },
+  {
+   "period": 2017,
+   "rows": 47660,
+   "default_rate": 0.09227864036928242,
+   "mean_probability": 0.07490684106725369,
+   "psi": 0.020618165809333094,
+   "roc_auc": 0.6904434498943997,
+   "part": [
+    "test"
+   ]
+  }
+ ]
+}
