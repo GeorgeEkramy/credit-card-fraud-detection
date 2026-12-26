@@ -59,7 +59,8 @@ jobs:
       - name: Audit Python runtime dependencies
         run: |
           pip install pip-audit==2.10.1
-          pip-audit .
+          # Two advisories without a fixed release, accepted with reasons in issue #24.
+          pip-audit . --ignore-vuln CVE-2026-92786 --ignore-vuln CVE-2026-137940
       - name: Audit web dependencies
         working-directory: frontend
         run: npm audit --package-lock-only --audit-level=high
