@@ -1,0 +1,2 @@
+# False positive: the line assigns a reference to a generated random_password resource, not a value.
+14900c750eb11ca39234dd86a758c26471b6e9d9:infra/azure/main.tf:hashicorp-tf-password:30
