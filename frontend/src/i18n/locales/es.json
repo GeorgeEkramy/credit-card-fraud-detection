@@ -456,5 +456,6 @@
  "Where your money went": "En qué se fue tu dinero",
  "By merchant": "Por comercio",
  "Everything else": "Todo lo demás",
- "By month": "Por mes"
+ "By month": "Por mes",
+ "Say what a held or blocked payment turned out to be: the next model can learn from it.": "Indica qué resultó ser un pago retenido o bloqueado: el próximo modelo puede aprender de ello."
 }

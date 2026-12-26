@@ -8,7 +8,8 @@ import numpy as np
 from fraud_ml import countries, guard_features
 from fraud_ml.guard_policy import ACTIONS, Policy
 
-from ..domain.entities import AuditEvent, CardPayment, GuardDecision
+from ..core.errors import NotFoundError
+from ..domain.entities import AuditEvent, CardPayment, GuardDecision, Verdict
 from ..domain.ports import AuditLog, CardHistory, PolicyStore, RiskModel
 
 WINDOW = timedelta(seconds=guard_features.WINDOW)
@@ -81,3 +82,9 @@ class GuardService:
 
     def recent(self, limit: int) -> list[GuardDecision]:
         return self._history.recent(limit)
+
+    def review(self, decision_id: int, verdict: Verdict, actor: str) -> GuardDecision:
+        if not (updated := self._history.review(decision_id, verdict, actor)):
+            raise NotFoundError("That transaction could not be found. It may have been removed.")
+        self._audit.record(AuditEvent(actor, "guard_reviewed", f"#{decision_id} {verdict}"))
+        return updated

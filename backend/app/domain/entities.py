@@ -97,3 +97,4 @@ class GuardDecision:
     model_version: str
     created_by: str
     id: int | None = None
+    verdict: Verdict | None = None  # what a person found out later

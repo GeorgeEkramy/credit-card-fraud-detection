@@ -1,12 +1,13 @@
+import { Download } from "lucide-react";
 /** The real-time guard: decide on a payment as it happens, using what the card did before. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { get, post } from "../lib/api";
+import { download, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { countryOptions, currencyOptions, typical } from "../lib/countries";
 import { compactMoney, dateTime, inCurrency, localNow, percent, risk } from "../lib/format";
-import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolicy } from "../lib/types";
-import { Contributions } from "../components/Prediction";
+import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolicy, Verdict } from "../lib/types";
+import { Contributions, VerdictBadge } from "../components/Prediction";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Select, Stat, Table } from "../components/ui";
 import { locale, msg, t, useLanguage } from "../i18n";
 import { notify } from "../lib/notify";
@@ -86,6 +87,14 @@ export default function Guard() {
   const recent = useQuery({ queryKey: ["guard-recent"], queryFn: () => get<GuardDecision[]>("/guard/recent?limit=10") });
   const [form, setForm] = useState({ card_id: "", amount: "", merchant: "", category: "", currency: "" });
   const refresh = () => void queries.invalidateQueries({ queryKey: ["guard-recent"] });
+  const review = useMutation({
+    mutationFn: ({ id, verdict }: { id: number; verdict: Verdict }) => post<GuardDecision>(`/guard/${id}/review`, { verdict }, "PATCH"),
+    onSuccess: () => {
+      notify({ message: msg("Your verdict was saved.") });
+      refresh();
+    },
+  });
+  const exportCsv = useMutation({ mutationFn: () => download("/guard/export.csv", "guard-decisions.csv") });
 
   const decide = useMutation({
     mutationFn: (payment: GuardPayment) => post<GuardDecision>("/guard/score", payment),
@@ -181,9 +190,15 @@ export default function Guard() {
         </Card>
       </div>
 
-      <Card title={t("Recent decisions")} className="mt-4">
+      <Card title={t("Recent decisions")} hint={t("Say what a held or blocked payment turned out to be: the next model can learn from it.")} className="mt-4">
+        {Boolean(recent.data?.length) && (
+          <Button className="mb-3" busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
+            <Download aria-hidden className="size-4" /> {t("Export CSV")}
+          </Button>
+        )}
+        {(exportCsv.error ?? review.error) && <ErrorNote error={exportCsv.error ?? review.error} />}
         {recent.data?.length ? (
-          <Table caption={t("Recent decisions")} head={[t("When"), t("Card"), t("Merchant"), t("Amount"), t("Risk"), t("Decision")]}>
+          <Table caption={t("Recent decisions")} head={[t("When"), t("Card"), t("Merchant"), t("Amount"), t("Risk"), t("Decision"), t("Verdict")]}>
             {recent.data.map((row) => (
               <tr key={row.id}>
                 <td className="whitespace-nowrap">{dateTime(row.at)}</td>
@@ -193,6 +208,22 @@ export default function Guard() {
                 <td>{risk(row.probability)}</td>
                 <td>
                   <Badge tone={TONE[row.action]}>{t(VERB[row.action])}</Badge>
+                </td>
+                <td>
+                  {row.verdict ? (
+                    <VerdictBadge verdict={row.verdict} />
+                  ) : row.action === "approve" ? (
+                    "—"
+                  ) : (
+                    <span className="flex gap-2">
+                      <Button variant="danger" className="whitespace-nowrap" onClick={() => review.mutate({ id: row.id, verdict: "confirmed_fraud" })}>
+                        {t("Confirm fraud")}
+                      </Button>
+                      <Button className="whitespace-nowrap" onClick={() => review.mutate({ id: row.id, verdict: "false_positive" })}>
+                        {t("Mark legitimate")}
+                      </Button>
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}

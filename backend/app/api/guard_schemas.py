@@ -10,7 +10,7 @@ from pydantic_core import PydanticCustomError
 from fraud_ml import countries
 from fraud_ml.guard_features import CATEGORIES
 
-from ..domain.entities import CardPayment
+from ..domain.entities import CardPayment, Verdict
 from .schemas import Contribution, Strict
 
 _CLOCK_SKEW = timedelta(minutes=5)
@@ -90,6 +90,7 @@ class GuardResponse(Strict):
     reasons: list[Contribution]
     history_size: int
     model_version: str
+    verdict: Verdict | None = None
 
     @classmethod
     def of(cls, decision):
@@ -97,10 +98,22 @@ class GuardResponse(Strict):
             **asdict(decision.payment),
             **{
                 k: getattr(decision, k)
-                for k in ("id", "probability", "action", "expected_costs", "history_size", "model_version")
+                for k in (
+                    "id",
+                    "probability",
+                    "action",
+                    "expected_costs",
+                    "history_size",
+                    "model_version",
+                    "verdict",
+                )
             },
             reasons=[Contribution(feature=f, value=v) for f, v in decision.reasons],
         )
+
+
+class GuardReview(Strict):
+    verdict: Verdict
 
 
 class PolicyModel(Strict):

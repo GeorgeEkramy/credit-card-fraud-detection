@@ -2,13 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from fraud_ml.guard_policy import Policy
 
 from ...services.guard import GuardService
 from ..deps import Admin, User, guard_service, user_limit
-from ..guard_schemas import GuardRequest, GuardResponse, PolicyModel, PolicyOutcome
+from ..guard_schemas import GuardRequest, GuardResponse, GuardReview, PolicyModel, PolicyOutcome
+from ..spreadsheet import csv_download
 
 router = APIRouter(prefix="/guard", tags=["real-time guard"])
 Guard = Annotated[GuardService, Depends(guard_service)]
@@ -22,6 +23,23 @@ def score(body: GuardRequest, user: User, guard: Guard) -> GuardResponse:
 @router.get("/recent", dependencies=[user_limit("limit_default")])
 def recent(user: User, guard: Guard, limit: Annotated[int, Query(ge=1, le=100)] = 25) -> list[GuardResponse]:
     return [GuardResponse.of(decision) for decision in guard.recent(limit)]
+
+
+@router.patch("/{decision_id}/review", dependencies=[user_limit("limit_default")])
+def review(decision_id: int, body: GuardReview, user: User, guard: Guard) -> GuardResponse:
+    return GuardResponse.of(guard.review(decision_id, body.verdict, user.username))
+
+
+@router.get("/export.csv", dependencies=[user_limit("limit_batch")])
+def export(user: User, guard: Guard) -> Response:
+    """Decisions with the verdicts: what a retraining run needs to learn from."""
+    columns = ("id", "at", "card_id", "amount", "currency", "merchant", "category", "probability", "action")
+    rows = (
+        [GuardResponse.of(d).model_dump(mode="json")[c] for c in columns]
+        + [d.verdict.value if d.verdict else ""]
+        for d in guard.recent(10_000)
+    )
+    return csv_download("guard-decisions.csv", (*columns, "verdict"), rows)
 
 
 @router.get("/policy", dependencies=[user_limit("limit_default")])

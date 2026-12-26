@@ -7,7 +7,16 @@ from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..domain.entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, User, Verdict
-from .db import AuditRow, GuardRow, PolicyRow, PredictionRow, RecoveryRow, RefreshTokenRow, UserRow
+from .db import (
+    AuditRow,
+    GuardReviewRow,
+    GuardRow,
+    PolicyRow,
+    PredictionRow,
+    RecoveryRow,
+    RefreshTokenRow,
+    UserRow,
+)
 
 
 def _user(row: UserRow) -> User:
@@ -59,7 +68,9 @@ class SqlAccountStore:
         self._session.commit()
 
     def erase(self, user):
+        decisions = select(GuardRow.id).where(GuardRow.created_by == user.username)
         for statement in (
+            delete(GuardReviewRow).where(GuardReviewRow.decision_id.in_(decisions)),
             delete(PredictionRow).where(PredictionRow.created_by == user.username),
             delete(GuardRow).where(GuardRow.created_by == user.username),
             delete(RefreshTokenRow).where(RefreshTokenRow.user_id == user.id),
@@ -206,7 +217,7 @@ def _utc(moment: datetime) -> datetime:
     return moment.replace(tzinfo=moment.tzinfo or UTC).astimezone(UTC)
 
 
-def _guard_decision(row: GuardRow) -> GuardDecision:
+def _guard_decision(row: GuardRow, verdict: str | None = None) -> GuardDecision:
     return GuardDecision(
         payment=CardPayment(row.card_id, _utc(row.at), row.amount, row.merchant, row.category, row.currency),
         probability=row.probability,
@@ -217,6 +228,7 @@ def _guard_decision(row: GuardRow) -> GuardDecision:
         model_version=row.model_version,
         created_by=row.created_by,
         id=row.id,
+        verdict=Verdict(verdict) if verdict else None,
     )
 
 
@@ -244,7 +256,7 @@ class SqlCardHistory:
         return [_guard_decision(row).payment for row in reversed(rows)]
 
     def add(self, decision):
-        fields = {k: v for k, v in asdict(decision).items() if k not in {"payment", "id"}}
+        fields = {k: v for k, v in asdict(decision).items() if k not in {"payment", "id", "verdict"}}
         payment = asdict(decision.payment) | {"at": decision.payment.at.astimezone(UTC)}
         row = GuardRow(**fields, **payment)
         self._session.add(row)
@@ -252,9 +264,21 @@ class SqlCardHistory:
         return _guard_decision(row)
 
     def recent(self, limit):
-        query = self._mine(select(GuardRow)).order_by(GuardRow.id.desc()).limit(limit)
-        rows = self._session.scalars(query)
-        return [_guard_decision(row) for row in rows]
+        query = select(GuardRow, GuardReviewRow.verdict).outerjoin(
+            GuardReviewRow, GuardReviewRow.decision_id == GuardRow.id
+        )
+        rows = self._session.execute(self._mine(query).order_by(GuardRow.id.desc()).limit(limit))
+        return [_guard_decision(row, verdict) for row, verdict in rows]
+
+    def review(self, decision_id, verdict, reviewer):
+        row = self._session.get(GuardRow, decision_id)
+        if not row or self._owner not in (None, row.created_by):
+            return None
+        self._session.merge(
+            GuardReviewRow(decision_id=decision_id, verdict=verdict.value, reviewed_by=reviewer)
+        )
+        self._session.commit()
+        return _guard_decision(row, verdict.value)
 
 
 class SqlPolicyStore:

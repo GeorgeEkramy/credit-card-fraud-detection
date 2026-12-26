@@ -131,6 +131,7 @@ export interface GuardDecision extends GuardPayment {
   reasons: Contribution[];
   history_size: number;
   model_version: string;
+  verdict?: Verdict | null;
 }
 
 export interface GuardPolicy {
