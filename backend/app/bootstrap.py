@@ -5,7 +5,7 @@
 
 import logging
 
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from .core.config import Settings, get_settings
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 def run(settings: Settings, sessions: sessionmaker, hasher: PasswordHasher) -> None:
     try:
         create_schema(sessions)
-    except (OperationalError, IntegrityError):
+    except DBAPIError:  # which subclass depends on how far the other worker had got
         create_schema(sessions)  # another worker created a table first
     password = settings.admin_password.get_secret_value()
     with sessions() as session:
