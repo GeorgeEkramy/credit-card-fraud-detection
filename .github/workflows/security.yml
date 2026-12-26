@@ -89,8 +89,13 @@ jobs:
         with:
           scan-type: config
           scan-ref: infra
-          severity: HIGH,CRITICAL
+          severity: LOW,MEDIUM,HIGH,CRITICAL
           exit-code: "1"
+      - name: Checkov policy scan
+        if: success() || failure() # report every finding, not only the first scanner's
+        run: |
+          pipx install checkov==3.4.17
+          checkov --directory infra --framework terraform --quiet --compact
 
   images:
     name: Image scan and DAST
