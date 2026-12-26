@@ -25,7 +25,26 @@ the whole path: data analysis, model selection, a hardened API, a React console,
 testing, and Terraform for AWS, Azure and Google Cloud. The same site also estimates
 [repayment risk](#repayment-risk) for business loans, card holders and companies.
 
-![Overview page of the analyst console](docs/screenshots/overview.png)
+![A tour of Sentinel: statement check, scam message check, transaction scoring, the live guard, the overview, loan risk and Arabic](docs/demo.gif)
+
+## Contents
+
+[Who it is for](#who-it-is-for) · [Results](#results) · [Inside the data and the model](#inside-the-data-and-the-model) ·
+[The console](#the-console) · [Repayment risk](#repayment-risk) · [Check my statement](#check-my-statement) ·
+[Scam messages](#is-this-message-a-scam) · [Languages](#ten-languages) · [Errors](#when-something-goes-wrong) ·
+[Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Accounts](#accounts) ·
+[Security](#security) · [Accessibility](#accessibility) · [Performance](#performance) ·
+[Deploy](#deploy-to-the-cloud) · [Limitations](#limitations)
+
+## Who it is for
+
+| You are | Your problem | What you do here |
+|---|---|---|
+| Anyone with a bank or card statement | Is there a charge I did not make? | Open your statement in the browser; it is never uploaded |
+| Someone who got a text "from the bank" | Is this a scam? | Paste it and read the warning signs |
+| A fraud analyst | Which payments need a person? | Score, review and confirm, with the reasons for each alert |
+| A payment system | Approve, review or block, now | Call the real-time guard with a card token, or receive signed alerts |
+| A lender, or a borrower | Will this loan be paid back? Can I afford it? | Estimate the risk, see why, and check what is left each month |
 
 ## Results
 
