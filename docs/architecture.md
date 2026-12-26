@@ -43,6 +43,7 @@ sequenceDiagram
 | Models are saved in their native formats and checked by SHA-256 | Loading a model never runs code | A new model type needs a loader |
 | Explanations for every single scoring, only for alerts in a batch | TreeSHAP costs far more than scoring | Unflagged batch rows have no reasons |
 | Replicas hold no state | Scale by adding containers | A database and Redis are required |
+| A dying replica can cost one request a 502 | nginx does not retry it against the refreshed replica list | Clients should retry safe requests |
 | If Redis fails, each replica limits on its own | The service keeps protecting itself | Limits are looser until Redis returns |
 | The console and API share one origin | No cross-origin access; strict cookies work | The proxy is required |
 
