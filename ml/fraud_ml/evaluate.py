@@ -66,9 +66,17 @@ def summarise(labels, probability, amounts, threshold: float, review_cost: float
 
 
 def pr_curve(labels, probability, points: int = 200) -> list[list[float]]:
+    """At most ``points`` (recall, precision) pairs, one per recall level.
+
+    Sampling the raw arrays by position would drop nearly every step of a rare
+    class, because almost all thresholds sit among the negatives.
+    """
     precision, recall, _ = precision_recall_curve(labels, probability)
-    keep = np.unique(np.linspace(0, len(recall) - 1, points).astype(int))
-    return [[float(recall[i]), float(precision[i])] for i in keep]
+    levels, level_of = np.unique(recall, return_inverse=True)
+    best = np.zeros(len(levels))
+    np.maximum.at(best, level_of, precision)
+    keep = np.unique(np.linspace(0, len(levels) - 1, points).astype(int))
+    return [[float(levels[i]), float(best[i])] for i in keep]
 
 
 def threshold_table(labels, probability, amounts, review_cost: float) -> list[dict]:

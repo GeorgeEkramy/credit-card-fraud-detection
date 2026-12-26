@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pytest
+from sklearn.metrics import precision_recall_curve
 from synthetic_data import synthetic
 
 from fraud_ml import evaluate, pipeline
@@ -18,6 +19,17 @@ def test_best_threshold_weighs_money():
     assert evaluate.cost(labels, probability, amounts, threshold, 5) == pytest.approx(15)
     point = evaluate.at_threshold(labels, probability, amounts, threshold, 5)
     assert (point["tp"], point["fp"], point["fn"]) == (2, 1, 0)
+
+
+def test_pr_curve_keeps_every_step_of_a_rare_class():
+    rng = np.random.default_rng(0)
+    labels = np.r_[np.ones(40, int), np.zeros(20_000, int)]
+    probability = np.r_[rng.uniform(0.5, 1, 40), rng.uniform(0, 0.8, 20_000)]
+    curve = evaluate.pr_curve(labels, probability)
+    assert [r for r, _ in curve] == sorted({i / 40 for i in range(41)})
+    precision, recall, _ = precision_recall_curve(labels, probability)
+    for r, p in curve:
+        assert p == pytest.approx(precision[recall == r].max())
 
 
 @pytest.fixture(scope="module")
