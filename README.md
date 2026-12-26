@@ -132,7 +132,8 @@ or a file of up to 1,000.
 - **Whether lending pays**, from your own profit if repaid and loss if not.
 - **How far to trust it**: test scores, predicted against observed, results by group and by year.
 
-Each model is judged on data it never saw. The last row is trained and documented, but not on the page yet.
+Each model is judged on data it never saw. The last row works from a bank statement, so it lives on the public
+[statement page](#can-you-afford-a-loan), not on this one.
 
 | Borrower | Learned from | ROC-AUC | Note |
 |---|---|---|---|
@@ -157,6 +158,20 @@ because it is rewritten when a loan goes bad. Using it would inflate every numbe
 ![Default rate and good payers declined, by sex, age and education](docs/figures/credit-fairness.png)
 
 More in the [credit model card](docs/credit-model-card.md) and [notebook 3](notebooks/03_credit_risk.ipynb).
+
+### Can you afford a loan?
+
+For someone with **no credit history**: load a statement on the public page, type the loan you have in mind, and see
+in the browser whether the money carries it. Nothing is uploaded and no account is needed.
+
+![The loan check: money in and left over, the instalment, a verdict, the estimated risk and its reasons](docs/screenshots/afford.png)
+
+- Instalment as a share of income, what is left after it, and what is left if income falls by a fifth.
+- The largest instalment that still leaves room for a bad month, and the loan that would be.
+- The chance of not repaying from the cash-flow model, with its reasons, using balances when the statement has them.
+
+The verdict is plain arithmetic on your own months. The percentage comes from only 682 Czech loans of the 1990s, and
+the page says so. The browser's inputs to the model are tested against the training code's, from one shared file.
 
 ## Check my statement
 
