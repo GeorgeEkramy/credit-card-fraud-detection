@@ -8,7 +8,18 @@ from typing import Protocol
 
 import numpy as np
 
-from .entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, Scored, User, Verdict
+from .entities import (
+    Assessment,
+    AuditEvent,
+    CardPayment,
+    GuardDecision,
+    Page,
+    Prediction,
+    Role,
+    Scored,
+    User,
+    Verdict,
+)
 
 
 class UserRepository(Protocol):
@@ -55,6 +66,11 @@ class CardHistory(Protocol):
     def recent(self, limit: int) -> list[GuardDecision]: ...
     def review(self, decision_id: int, verdict: Verdict, reviewer: str) -> GuardDecision | None:
         """None if there is no such decision to be seen."""
+
+
+class AssessmentHistory(Protocol):
+    def add(self, assessment: Assessment) -> Assessment: ...
+    def recent(self, limit: int) -> list[Assessment]: ...
 
 
 class PolicyStore(Protocol):
