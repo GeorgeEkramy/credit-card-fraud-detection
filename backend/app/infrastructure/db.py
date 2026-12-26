@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, create_engine, event
+from sqlalchemy import JSON, DateTime, ForeignKey, String, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -29,6 +29,24 @@ class RefreshTokenRow(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     expires_at: Mapped[datetime]
     revoked: Mapped[bool] = mapped_column(default=False)
+
+
+class PredictionRow(Base):
+    __tablename__ = "predictions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    created_by: Mapped[str] = mapped_column(String(64))
+    reference: Mapped[str] = mapped_column(String(64))
+    amount: Mapped[float]
+    probability: Mapped[float]
+    flagged: Mapped[bool] = mapped_column(index=True)
+    threshold: Mapped[float]
+    model_version: Mapped[str] = mapped_column(String(32))
+    transaction: Mapped[list] = mapped_column(JSON)
+    contributions: Mapped[list] = mapped_column(JSON)
+    verdict: Mapped[str | None] = mapped_column(String(32))
+    note: Mapped[str] = mapped_column(String(500), default="")
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
 
 
 class AuditRow(Base):

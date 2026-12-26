@@ -3,17 +3,29 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, create_model
 
-from ..domain.entities import Role
+from fraud_ml.features import PCA_COLUMNS
+
+from ..domain.entities import Role, Verdict
 
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+# Built from the training feature list, so the API cannot drift from the model.
+Transaction = create_model(
+    "Transaction",
+    __base__=Strict,
+    Time=(float, Field(ge=0, le=1e9, description="Seconds since the first transaction")),
+    Amount=(float, Field(ge=0, le=1e7)),
+    **{column: (float, Field(ge=-1e3, le=1e3)) for column in PCA_COLUMNS},
+)
+
 Username = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.\-]{3,32}$")]
 Password = Annotated[str, StringConstraints(min_length=12, max_length=128)]
+Reference = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9 _.\-]{0,64}$")]
 
 
 class LoginRequest(Strict):
@@ -41,6 +53,60 @@ class UserResponse(BaseModel):
     username: str
     role: Role
     active: bool
+
+
+class PredictRequest(Strict):
+    transaction: Transaction
+    reference: Reference = ""
+
+
+class BatchRequest(Strict):
+    transactions: list[Transaction] = Field(min_length=1)
+
+
+class ReviewRequest(Strict):
+    verdict: Verdict
+    note: Annotated[str, StringConstraints(max_length=500)] = ""
+
+
+class Contribution(BaseModel):
+    feature: str
+    value: float
+
+
+class PredictionResponse(BaseModel):
+    id: int
+    created_at: datetime
+    created_by: str
+    reference: str
+    amount: float
+    probability: float
+    flagged: bool
+    threshold: float
+    model_version: str
+    contributions: list[Contribution]
+    verdict: Verdict | None
+    note: str
+    reviewed_by: str | None
+
+    @classmethod
+    def of(cls, prediction):
+        fields = {name: getattr(prediction, name) for name in cls.model_fields if name != "contributions"}
+        return cls(
+            **fields,
+            contributions=[Contribution(feature=f, value=v) for f, v in prediction.contributions],
+        )
+
+
+class PredictionPage(BaseModel):
+    items: list[PredictionResponse]
+    total: int
+
+
+class BatchResponse(BaseModel):
+    total: int
+    flagged: int
+    items: list[PredictionResponse]
 
 
 class AuditResponse(BaseModel):

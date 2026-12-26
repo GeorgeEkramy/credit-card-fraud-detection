@@ -6,7 +6,9 @@ Each is deliberately small: a service asks only for what it uses.
 from datetime import datetime
 from typing import Protocol
 
-from .entities import AuditEvent, Role, User
+import numpy as np
+
+from .entities import AuditEvent, Page, Prediction, Role, Scored, User, Verdict
 
 
 class UserRepository(Protocol):
@@ -25,9 +27,25 @@ class RefreshTokenStore(Protocol):
     def revoke_all(self, user_id: int) -> None: ...
 
 
+class PredictionRepository(Protocol):
+    def add_many(self, predictions: list[Prediction]) -> list[Prediction]: ...
+    def get(self, prediction_id: int) -> Prediction | None: ...
+    def search(self, flagged: bool | None, offset: int, limit: int) -> Page[Prediction]: ...
+    def review(self, prediction_id: int, verdict: Verdict, note: str, reviewer: str) -> Prediction | None: ...
+    def recent_transactions(self, limit: int) -> list[list[float]]: ...
+    def summary(self) -> dict: ...
+
+
 class AuditLog(Protocol):
     def record(self, event: AuditEvent) -> None: ...
     def recent(self, limit: int) -> list[AuditEvent]: ...
+
+
+class Scorer(Protocol):
+    card: dict
+
+    def score(self, raw: np.ndarray) -> list[Scored]:
+        """Score an ``(n, 30)`` array of raw transactions."""
 
 
 class PasswordHasher(Protocol):

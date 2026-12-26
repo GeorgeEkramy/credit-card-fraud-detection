@@ -12,24 +12,27 @@ from sqlalchemy.exc import IntegrityError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import bootstrap
-from .api.routes import admin, auth, health
+from .api.routes import admin, auth, health, model, predictions
 from .core.config import Settings, get_settings
 from .core.errors import AppError
 from .core.logging import configure_logging, request_id
 from .core.security import Argon2Hasher, TokenService
+from .domain.ports import Scorer
 from .infrastructure.db import build_sessions
 from .infrastructure.rate_limit import build_rate_limiter
+from .infrastructure.scorer import EnsembleScorer
 from .middleware import BodyLimitMiddleware, ObservabilityMiddleware, SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, scorer: Scorer | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.scorer = scorer or EnsembleScorer(settings.artifacts_dir)
         bootstrap.run(settings, app.state.sessions, app.state.hasher)
         yield
 
@@ -61,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(ObservabilityMiddleware)
 
     _add_error_handlers(app)
-    for router in (auth.router, admin.router):
+    for router in (auth.router, predictions.router, model.router, admin.router):
         app.include_router(router, prefix="/api/v1")
     app.include_router(health.router)
 
