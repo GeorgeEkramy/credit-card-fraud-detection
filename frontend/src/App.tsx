@@ -1,0 +1,38 @@
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router";
+import { useAuth } from "./lib/auth";
+import { Layout } from "./components/Layout";
+import { Loading } from "./components/ui";
+import Login from "./pages/Login";
+
+// Pages load on demand so the sign-in screen stays small.
+const Overview = lazy(() => import("./pages/Overview"));
+const Score = lazy(() => import("./pages/Score"));
+const Batch = lazy(() => import("./pages/Batch"));
+const History = lazy(() => import("./pages/History"));
+const Monitoring = lazy(() => import("./pages/Monitoring"));
+const Admin = lazy(() => import("./pages/Admin"));
+
+export default function App() {
+  const { session, restoring } = useAuth();
+
+  if (restoring) return <Loading label="Restoring your session" />;
+  if (!session) return <Login />;
+
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Overview />} />
+          <Route path="score" element={<Score />} />
+          <Route path="batch" element={<Batch />} />
+          <Route path="history" element={<History />} />
+          <Route path="monitoring" element={<Monitoring />} />
+          {/* The server enforces the role; this only hides a page that would fail. */}
+          {session.role === "admin" && <Route path="admin" element={<Admin />} />}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
