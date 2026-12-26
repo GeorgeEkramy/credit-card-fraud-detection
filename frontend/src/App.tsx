@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { lazy, type ReactNode, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router";
 import { seesAdmin, useAuth } from "./lib/auth";
 import { Layout } from "./components/Layout";
 import { NotFound } from "./components/feedback";
@@ -7,7 +7,8 @@ import { Loading } from "./components/ui";
 import Login from "./pages/Login";
 import { t, useLanguage } from "./i18n";
 
-// Pages load on demand so the sign-in screen stays small.
+// Pages load on demand so the first screen stays small.
+const Statement = lazy(() => import("./check/CheckPage"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Score = lazy(() => import("./pages/Score"));
 const Guard = lazy(() => import("./pages/Guard"));
@@ -22,20 +23,23 @@ export default function App() {
   useLanguage(); // every page renders again when it changes
 
   if (restoring) return <Loading label={t("Restoring your session")} />;
-  if (!session) return <Login />;
+  // The menu shows every page; one that needs an account asks for it where the page would be.
+  const account = (page: ReactNode) => (session ? page : <Login />);
 
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Overview />} />
-          <Route path="score" element={<Score />} />
-          <Route path="guard" element={<Guard />} />
-          <Route path="batch" element={<Batch />} />
-          <Route path="history" element={<History />} />
-          <Route path="monitoring" element={<Monitoring />} />
+          <Route index element={session ? <Overview /> : <Navigate to="/statement" replace />} />
+          <Route path="statement" element={<Statement />} />
+          <Route path="login" element={session ? <Navigate to="/" replace /> : <Login />} />
+          <Route path="score" element={account(<Score />)} />
+          <Route path="guard" element={account(<Guard />)} />
+          <Route path="batch" element={account(<Batch />)} />
+          <Route path="history" element={account(<History />)} />
+          <Route path="monitoring" element={account(<Monitoring />)} />
           {/* The server enforces the role; this only hides a page that would fail. */}
-          {seesAdmin(session) && <Route path="admin" element={<Admin />} />}
+          <Route path="admin" element={account(seesAdmin(session) ? <Admin /> : <NotFound />)} />
           <Route path="insights" element={<Insights />} />
           <Route path="*" element={<NotFound />} />
         </Route>

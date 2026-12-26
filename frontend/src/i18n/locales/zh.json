@@ -389,5 +389,6 @@
  "The real-time guard: the cheapest choice for each amount and probability (simulated data).": "实时守卫：针对每个金额和概率选择成本最低的处理方式（模拟数据）。",
  "How the model was built and how well it does": "模型如何构建、效果如何",
  "Try the demo": "试用演示",
- "No account needed. Other visitors can see what you type there.": "无需账户。您在演示中输入的内容，其他访客可以看到。"
+ "No account needed. Other visitors can see what you type there.": "无需账户。您在演示中输入的内容，其他访客可以看到。",
+ "This page needs an account.": "此页面需要账户。"
 }

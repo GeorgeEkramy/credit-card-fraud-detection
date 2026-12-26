@@ -1,22 +1,19 @@
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { demoAvailable } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { OfflineBanner } from "../components/feedback";
-import { Button, ErrorNote, Field, LanguagePicker } from "../components/ui";
+import { Button, ErrorNote, Field } from "../components/ui";
 import { t } from "../i18n";
 
 export default function Login() {
   const { signIn, signInDemo, notice } = useAuth();
+  const elsewhere = useLocation().pathname !== "/login"; // shown in place of a page that needs an account
   const demo = useQuery({ queryKey: ["demo"], queryFn: demoAvailable, retry: false });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
-
-  useEffect(() => {
-    document.title = `${t("Sign in")} · Sentinel`;
-  });
 
   async function attempt(enter: () => Promise<void>) {
     setBusy(true);
@@ -36,15 +33,11 @@ export default function Login() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
+    <div className="flex justify-center sm:pt-8">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-3">
-          <ShieldCheck aria-hidden className="size-10 text-brand" />
-          <LanguagePicker />
-        </div>
-        <OfflineBanner />
+        <ShieldCheck aria-hidden className="size-10 text-brand" />
         <h1 className="mt-4 text-2xl font-semibold">{t("Sign in to Sentinel")}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t("Fraud detection console for analysts")}</p>
+        <p className="mt-1 text-sm text-ink-soft">{elsewhere ? t("This page needs an account.") : t("Fraud detection console for analysts")}</p>
         {demo.data && (
           <div className="mt-6 border-b border-line pb-6">
             <Button variant="primary" busy={busy} className="w-full" onClick={() => void attempt(signInDemo)}>
@@ -72,10 +65,10 @@ export default function Login() {
             {t("Sign in")}
           </Button>
         </form>
-        <a href="/check.html" className="mt-6 flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2 text-center text-sm font-medium">
+        <Link to="/statement" className="mt-6 flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2 text-center text-sm font-medium">
           {t("Check your own statement (no account needed)")}
-        </a>
+        </Link>
       </div>
-    </main>
+    </div>
   );
 }

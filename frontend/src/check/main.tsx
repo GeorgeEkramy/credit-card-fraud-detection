@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../index.css";
-import CheckPage from "./CheckPage";
+import Standalone from "./Standalone";
 import { preferredLanguage, setLanguage } from "../i18n";
 import { ErrorBoundary, Toaster } from "../components/feedback";
 import { watchForUncaughtErrors } from "../lib/notify";
@@ -12,7 +12,7 @@ void setLanguage(preferredLanguage()).finally(() =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <ErrorBoundary>
-        <CheckPage />
+        <Standalone />
       </ErrorBoundary>
       <Toaster />
     </StrictMode>,

@@ -1,6 +1,6 @@
-import { Activity, ChartColumn, FileSearch, FileUp, History, LayoutDashboard, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
+import { Activity, ChartColumn, FileSearch, FileUp, History, LayoutDashboard, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { seesAdmin, useAuth } from "../lib/auth";
 import { ErrorBoundary, OfflineBanner } from "./feedback";
 import { Button, cx, LanguagePicker, Loading, ThemeToggle } from "./ui";
@@ -8,6 +8,7 @@ import { notify } from "../lib/notify";
 import { msg, t, useLanguage } from "../i18n";
 
 const PAGES = [
+  { to: "/statement", label: msg("My statement"), icon: FileSearch },
   { to: "/", label: msg("Overview"), icon: LayoutDashboard },
   { to: "/score", label: msg("Score"), icon: ScanSearch },
   { to: "/guard", label: msg("Guard"), icon: Siren },
@@ -28,7 +29,7 @@ export function Layout() {
 
   // Screen reader and keyboard users should land on the new page, not stay in the menu.
   useEffect(() => {
-    document.title = `${t(PAGES.find((page) => page.to === pathname)?.label ?? msg("Console"))} · Sentinel`;
+    document.title = `${t(PAGES.find((page) => page.to === pathname)?.label ?? (pathname === "/login" ? msg("Sign in") : msg("Console")))} · Sentinel`;
   }, [pathname, language]); // apart from the focus below: choosing a language must not move it
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export function Layout() {
     else main.current?.focus();
   }, [pathname]);
 
-  const pages = PAGES.filter((page) => !page.adminOnly || seesAdmin(session));
+  const pages = PAGES.filter((page) => !page.adminOnly || !session || seesAdmin(session));
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
@@ -82,26 +83,27 @@ export function Layout() {
                   </NavLink>
                 </li>
               ))}
-              <li>
-                {/* A page of its own, which works without the server: a full load, not a route. */}
-                <a href="/check.html" className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-ink-soft transition-colors hover:bg-raised hover:text-ink lg:justify-start lg:gap-2.5 lg:px-3">
-                  <FileSearch aria-hidden className="size-4 shrink-0" />
-                  {t("My statement")}
-                </a>
-              </li>
             </ul>
           </nav>
           <div className="flex items-center gap-2 border-t border-line p-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{session?.username}</p>
-              <p className="text-xs text-ink-soft">{session?.role === "admin" ? t("Administrator") : t("Analyst")}</p>
-            </div>
+            {session ? (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{session.username}</p>
+                <p className="text-xs text-ink-soft">{session.role === "admin" ? t("Administrator") : t("Analyst")}</p>
+              </div>
+            ) : (
+              <Link to="/login" onClick={() => setOpen(false)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm font-medium">
+                <LogIn aria-hidden className="size-4 rtl:-scale-x-100" /> {t("Sign in")}
+              </Link>
+            )}
             <span className="hidden lg:block">
               <ThemeToggle />
             </span>
-            <Button aria-label={t("Sign out")} title={t("Sign out")} className="min-w-11 px-0" onClick={() => void signOut()}>
-              <LogOut aria-hidden className="size-4" />
-            </Button>
+            {session && (
+              <Button aria-label={t("Sign out")} title={t("Sign out")} className="min-w-11 px-0" onClick={() => void signOut()}>
+                <LogOut aria-hidden className="size-4" />
+              </Button>
+            )}
           </div>
         </div>
       </aside>

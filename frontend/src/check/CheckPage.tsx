@@ -1,14 +1,15 @@
-import { FileSearch, Lock, ShieldCheck, Upload } from "lucide-react";
+import { FileSearch, Lock, Upload } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, cx, Empty, ErrorNote, LanguagePicker, Select, Stat, ThemeToggle, Warning } from "../components/ui";
+import { Badge, Button, Card, cx, Empty, ErrorNote, Select, Stat, Warning } from "../components/ui";
 import { COUNTRIES, countryOptions, guessCountry } from "../lib/countries";
 import { AppError } from "../lib/errors";
 import { percent } from "../lib/format";
 import { recall, remember } from "../lib/storage";
 import { analyse, type Model, type Reason } from "./engine";
 import { exampleStatement } from "./example";
+import { keep, kept, type Loaded } from "./kept";
 import data from "./model.json";
-import { guessOptions, type Options, parseCsv, type Statement, toPayments } from "./parse";
+import { guessOptions, type Options, parseCsv, toPayments } from "./parse";
 import { locale, msg, t, useLanguage } from "../i18n";
 
 const model = data as unknown as Model & { metrics: { shown: { recall: number; precision: number } } };
@@ -25,20 +26,19 @@ const COLUMNS = [
   ["amount", msg("Amount column")],
 ] as const;
 
-type Loaded = { statement: Statement; options: Options; name: string };
-
-export default function CheckPage() {
+/** The statement check: a page of the app, and the whole of check.html. */
+export default function StatementChecker() {
   const language = useLanguage();
   const [country, setCountry] = useState(() => {
     const saved = recall("country");
     return saved && saved in COUNTRIES ? saved : guessCountry();
   });
-  useEffect(() => {
-    document.title = `${t("Check my statement")} · Sentinel`;
-  });
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(kept.loaded);
   const [problem, setProblem] = useState<Error | null>(null);
-  const [known, setKnown] = useState<ReadonlySet<number>>(new Set());
+  const [known, setKnown] = useState<ReadonlySet<number>>(kept.known);
+  useEffect(() => {
+    keep({ loaded, known });
+  }, [loaded, known]);
   const [over, setOver] = useState(false);
 
   function load(text: string, name: string) {
@@ -106,19 +106,7 @@ export default function CheckPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl p-4 sm:p-6">
-      <header className="flex items-center justify-between gap-3">
-        <a href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold">
-          <ShieldCheck aria-hidden className="size-6 text-brand" />
-          Sentinel
-        </a>
-        <span className="flex gap-2">
-          <LanguagePicker />
-          <ThemeToggle />
-        </span>
-      </header>
-
-      <main className="mt-8 space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{t("Find the charges you should look at")}</h1>
           <p className="mt-2 text-ink-soft">
@@ -288,7 +276,6 @@ export default function CheckPage() {
             {t("Source code and documentation on GitHub")}
           </a>
         </footer>
-      </main>
     </div>
   );
 }

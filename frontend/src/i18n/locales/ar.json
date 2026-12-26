@@ -389,5 +389,6 @@
  "The real-time guard: the cheapest choice for each amount and probability (simulated data).": "الحارس المباشر: الخيار الأقل تكلفة لكل مبلغ واحتمال (بيانات محاكاة).",
  "How the model was built and how well it does": "كيف بُني النموذج وما مدى جودته",
  "Try the demo": "جرّب العرض التجريبي",
- "No account needed. Other visitors can see what you type there.": "لا حاجة إلى حساب. يمكن للزوار الآخرين رؤية ما تكتبه هناك."
+ "No account needed. Other visitors can see what you type there.": "لا حاجة إلى حساب. يمكن للزوار الآخرين رؤية ما تكتبه هناك.",
+ "This page needs an account.": "هذه الصفحة تحتاج إلى حساب."
 }

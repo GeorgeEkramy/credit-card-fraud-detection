@@ -17,10 +17,10 @@ import { ThresholdExplorer } from "../pages/Overview";
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });
 
-function renderApp() {
+function renderApp(path = "/login") {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <AuthProvider>
           <App />
         </AuthProvider>
@@ -40,6 +40,15 @@ describe("sign in", () => {
     await user.type(screen.getByLabelText("Password"), "wrong-password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The username or password is not correct.");
+  });
+
+  it("opens on the statement check, and asks for an account only where one is needed", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
+    renderApp("/");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("heading", { name: "Find the charges you should look at" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "History" }));
+    expect(await screen.findByText("This page needs an account.")).toBeInTheDocument();
   });
 
   it("never writes the token to browser storage", async () => {

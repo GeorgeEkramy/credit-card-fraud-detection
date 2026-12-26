@@ -117,7 +117,14 @@ def statement_page(audit: Audit, page, base: str, label: str, say: Say) -> None:
 
 
 def console(audit: Audit, page, base: str, label: str, say: Say, password: str) -> None:
-    page.goto(f"{base}/")
+    page.goto(f"{base}/")  # signed out: the statement check, inside the app
+    page.get_by_role("button", name=say("Try an example")).click()
+    audit.check(page, f"{label} statement in the app")
+    page.goto(f"{base}/history")
+    page.get_by_text(say("This page needs an account.")).wait_for()
+    audit.check(page, f"{label} needs an account")
+    page.goto(f"{base}/login")
+    page.get_by_label(say("Username")).wait_for()
     audit.check(page, f"{label} sign in")
     page.get_by_label(say("Username")).fill("admin")
     page.get_by_label(say("Password"), exact=True).fill(password)
@@ -126,7 +133,7 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
     audit.check(page, f"{label} overview")
     audit.walk_focus(page, f"{label} overview focus")
 
-    for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Insights", "Admin"]:
+    for name in ["My statement", "Score", "Guard", "Batch", "History", "Monitoring", "Insights", "Admin"]:
         menu = page.get_by_role("button", name=say("Menu"), exact=True)  # small screens fold it away
         if menu.is_visible():
             menu.click()
