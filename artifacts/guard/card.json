@@ -1,0 +1,41 @@
+{
+ "version": "fc1a45d8fb14",
+ "created_at": "2026-12-26T03:25:48+00:00",
+ "sha256": "fc1a45d8fb14830b0c172568233d7cefb47370513e059759d21d92ea7ced3356",
+ "features": [
+  "amount",
+  "category",
+  "hour",
+  "weekday",
+  "history_size",
+  "amount_vs_usual",
+  "amount_z",
+  "amount_vs_largest",
+  "amount_vs_category",
+  "category_share",
+  "merchant_seen",
+  "hours_since_last",
+  "count_1h",
+  "count_24h",
+  "spend_24h",
+  "count_7d",
+  "large_24h"
+ ],
+ "a": 0.6889426486394836,
+ "b": 0.34373151010987235,
+ "metrics": {
+  "data": "simulated card histories (Sparkov), later period than training",
+  "payments": 370479,
+  "frauds": 1349,
+  "pr_auc": 0.968961509635441,
+  "roc_auc": 0.9993532666325767,
+  "default_policy": {
+   "cost": 10989.498,
+   "cost_approving_everything": 548267.032,
+   "recall": 0.9770200148257969,
+   "precision": 0.5496246872393661,
+   "review_share": 0.0037303059012791548,
+   "block_share": 0.0027423956553542846
+  }
+ }
+}

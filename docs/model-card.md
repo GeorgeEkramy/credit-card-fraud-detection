@@ -136,3 +136,53 @@ charged twice within a day, and a monthly payment that went up.
 - It reads payments made after the one it judges, so it suits reviewing a statement, not approving a payment as it
   happens.
 
+# Real-time guard
+
+A third model, which answers while a payment is being made.
+
+- **Purpose:** approve, review or block one payment, using what the same card did before it.
+- **Data:** [simulated card histories](../data/README.md), split by time (60/20/20).
+- **Inputs:** 17 values from the payment and the card's last 60 days: the amount against what is usual for the card,
+  payments in the last hour, day and week, time since the last one, whether the merchant is new, hour and weekday.
+  Only earlier payments are read, and training and the API call the same function.
+- **Model:** LightGBM with Platt calibration fitted on the validation period.
+
+## Performance on the later period
+
+370,479 payments, 1,349 of them fraud. PR-AUC 0.969, ROC-AUC 0.999.
+
+## From a probability to a decision
+
+A score alone does not say what to do. The guard picks the choice with the lowest expected cost:
+
+| Cost of a mistake | Default |
+|---|---|
+| Missed fraud | amount x (1 - gross margin) + dispute fee 30 + staff 50 (the whole amount for a card issuer) |
+| Good payment blocked | amount x gross margin 40% + lost goodwill 15 |
+| Manual review | 4 |
+
+![Which choice is cheapest for each amount and probability](figures/guard-decisions.png)
+
+The larger the payment, the sooner it goes to review and the more certain the model must be before blocking it.
+
+With these defaults on the later period, expected cost falls from 548,267 (approving everything) to 10,989. The guard
+stops 97.7% of fraud, 55% of the payments it reviews or blocks are fraud, 0.37% go to review and 0.27% are blocked.
+This assumes a reviewer always decides correctly, so real savings will be smaller. Anyone can try their own costs in
+the console; an administrator saves them.
+
+## What was tried
+
+| Validation PR-AUC | |
+|---|---|
+| Four LightGBM settings | 0.972 to 0.973 (all within 0.0012; the faster one was kept) |
+| Isolation Forest on its own | 0.34 |
+| Isolation Forest score added as an input | 0.973, no gain, so it is not used |
+
+## Limitations
+
+- **Simulated data.** Real fraud is harder; expect a much lower score, and retrain on your own labelled payments.
+- Simulated cards are busy. For new or rarely used cards there is little history, and large online payments go to
+  review more readily.
+- Send the time with the cardholder's UTC offset. Without it the hour of day is judged in UTC.
+- Card history holds only payments sent to this service, so it starts empty.
+- Fairness could not be assessed, and it does not use names, age or gender.

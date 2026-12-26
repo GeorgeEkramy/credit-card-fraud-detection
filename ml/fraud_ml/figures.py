@@ -14,12 +14,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from sklearn.metrics import precision_recall_curve, roc_curve
 
 from . import data, statement
 from .drift import psi
 from .features import FEATURE_NAMES, RAW_COLUMNS
+from .guard_policy import Policy
 from .serving import load_model
 
 # Blue and red pass the colour-blindness checks together; grey carries everything that is context.
@@ -241,6 +242,27 @@ def statement_curves(path: Path, model_path: Path, folder: Path) -> None:
     save(figure, folder, "statement-curves")
 
 
+def guard_decisions(folder: Path) -> None:
+    """Which choice is cheapest for each risk and amount under the default costs. Needs no data."""
+    low, high = 0.0005, 0.999
+    amounts = np.logspace(0, np.log10(5000), 500)
+    risks = 1 / (1 + np.exp(-np.linspace(np.log(low / (1 - low)), np.log(high / (1 - high)), 500)))
+    actions = Policy().decide(risks[:, None], amounts[None, :])
+    figure, axis = plt.subplots(figsize=(8, 4.8), layout="constrained")
+    axis.pcolormesh(amounts, risks, actions, cmap=ListedColormap([GRID, "#9cc4f2", RED]), vmin=0, vmax=2)
+    axis.set(xscale="log", yscale="logit", ylim=(low, high), xlabel="Amount of the payment")
+    axis.set_ylabel("Probability of fraud (stretched at both ends)")
+    axis.xaxis.set_major_formatter("{x:,.0f}")
+    ticks = [0.001, 0.01, 0.1, 0.5, 0.9, 0.99]
+    axis.set_yticks(ticks, [f"{100 * t:g}%" for t in ticks])
+    axis.yaxis.set_minor_formatter("")
+    axis.set_title("The cheapest choice with the default costs")
+    words = [(8, 0.004, "Approve", INK), (60, 0.4, "Review", INK), (5, 0.99, "Block", "white")]
+    for x, y, word, colour in words:
+        axis.text(x, y, word, color=colour, fontweight="bold", ha="center", va="center")
+    save(figure, folder, "guard-decisions")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Draw the documentation figures")
     parser.add_argument("--data", type=Path, default=Path("data/raw/creditcard.csv"))
@@ -265,6 +287,7 @@ def main() -> None:
     importance(card, args.output)
     drift(card, test.features, args.output)
     statement_curves(args.statements, statement.ENGINE_DIR / "src" / "check" / "model.json", args.output)
+    guard_decisions(args.output)
     print("\n".join(sorted(p.name for p in args.output.glob("*.png"))))
 
 
