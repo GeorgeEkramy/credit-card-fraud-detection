@@ -78,16 +78,31 @@ export function refreshSession(): Promise<Session | null> {
   return refreshing;
 }
 
-export async function login(username: string, password: string): Promise<Session> {
-  const response = await call("/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
+async function signedIn(response: Response): Promise<Session> {
   if (!response.ok) throw await toError(response);
   const session = await read<Session>(response);
   accessToken = session.access_token;
   return session;
+}
+
+export async function login(username: string, password: string): Promise<Session> {
+  return signedIn(
+    await call("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    }),
+  );
+}
+
+/** Whether this server lets visitors look around without an account. */
+export async function demoAvailable(): Promise<boolean> {
+  const response = await call("/auth/demo", {});
+  return response.ok && (await read<{ available?: boolean }>(response)).available === true;
+}
+
+export async function demoLogin(): Promise<Session> {
+  return signedIn(await call("/auth/demo", { method: "POST", headers: CSRF_HEADERS }));
 }
 
 export async function logout(): Promise<void> {

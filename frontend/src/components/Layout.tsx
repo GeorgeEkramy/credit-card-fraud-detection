@@ -1,7 +1,7 @@
-import { Activity, FileUp, History, LayoutDashboard, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
+import { Activity, ChartColumn, FileSearch, FileUp, History, LayoutDashboard, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { useAuth } from "../lib/auth";
+import { seesAdmin, useAuth } from "../lib/auth";
 import { ErrorBoundary, OfflineBanner } from "./feedback";
 import { Button, cx, LanguagePicker, Loading, ThemeToggle } from "./ui";
 import { notify } from "../lib/notify";
@@ -14,6 +14,7 @@ const PAGES = [
   { to: "/batch", label: msg("Batch"), icon: FileUp },
   { to: "/history", label: msg("History"), icon: History },
   { to: "/monitoring", label: msg("Monitoring"), icon: Activity },
+  { to: "/insights", label: msg("Insights"), icon: ChartColumn },
   { to: "/admin", label: msg("Admin"), icon: Users, adminOnly: true },
 ];
 
@@ -36,7 +37,7 @@ export function Layout() {
     else main.current?.focus();
   }, [pathname]);
 
-  const pages = PAGES.filter((page) => !page.adminOnly || session?.role === "admin");
+  const pages = PAGES.filter((page) => !page.adminOnly || seesAdmin(session));
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
@@ -81,6 +82,13 @@ export function Layout() {
                   </NavLink>
                 </li>
               ))}
+              <li>
+                {/* A page of its own, which works without the server: a full load, not a route. */}
+                <a href="/check.html" className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-ink-soft transition-colors hover:bg-raised hover:text-ink lg:justify-start lg:gap-2.5 lg:px-3">
+                  <FileSearch aria-hidden className="size-4 shrink-0" />
+                  {t("My statement")}
+                </a>
+              </li>
             </ul>
           </nav>
           <div className="flex items-center gap-2 border-t border-line p-3">

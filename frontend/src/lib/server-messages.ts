@@ -2,6 +2,7 @@
 import { msg } from "../i18n";
 
 export const SERVER_MESSAGES = [
+  msg("The demo is not open on this server."),
   msg("The request could not be completed."),
   msg("Please sign in again."),
   msg("Please sign in to continue."),

@@ -11,10 +11,17 @@ interface Auth {
   /** Why the person is looking at the sign-in page, if not by choice. */
   notice: AppError | null;
   signIn: (username: string, password: string) => Promise<void>;
+  signInDemo: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<Auth | null>(null);
+
+/** The shared account of the public demo (see the server's DEMO_USERNAME). */
+export const isDemo = (session: Session | null) => session?.username === "demo-visitor";
+
+/** Who is shown the admin screens. The server decides what they may do there. */
+export const seesAdmin = (session: Session | null) => session?.role === "admin" || isDemo(session);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -42,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       notice,
       signIn: async (username, password) => {
         setSession(await api.login(username, password));
+        setNotice(null);
+      },
+      signInDemo: async () => {
+        setSession(await api.demoLogin());
         setNotice(null);
       },
       signOut: async () => {

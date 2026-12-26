@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
-import { useAuth } from "./lib/auth";
+import { seesAdmin, useAuth } from "./lib/auth";
 import { Layout } from "./components/Layout";
 import { NotFound } from "./components/feedback";
 import { Loading } from "./components/ui";
@@ -15,6 +15,7 @@ const Batch = lazy(() => import("./pages/Batch"));
 const History = lazy(() => import("./pages/History"));
 const Monitoring = lazy(() => import("./pages/Monitoring"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Insights = lazy(() => import("./pages/Insights"));
 
 export default function App() {
   const { session, restoring } = useAuth();
@@ -34,7 +35,8 @@ export default function App() {
           <Route path="history" element={<History />} />
           <Route path="monitoring" element={<Monitoring />} />
           {/* The server enforces the role; this only hides a page that would fail. */}
-          {session.role === "admin" && <Route path="admin" element={<Admin />} />}
+          {seesAdmin(session) && <Route path="admin" element={<Admin />} />}
+          <Route path="insights" element={<Insights />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

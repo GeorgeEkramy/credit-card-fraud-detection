@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef } from "react";
 import { get, post } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { dateTime } from "../lib/format";
 import type { AuditEvent, UserAccount } from "../lib/types";
 import { Badge, Button, Card, ErrorNote, Field, Loading, PageHeader, Select, Table } from "../components/ui";
 import { t } from "../i18n";
 
 export default function Admin() {
+  const { session } = useAuth();
   const queries = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
   const users = useQuery({ queryKey: ["users"], queryFn: () => get<UserAccount[]>("/users") });
@@ -30,7 +32,8 @@ export default function Admin() {
       <PageHeader title={t("Administration")} subtitle={t("Accounts and the audit trail")} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <Card title={t("New account")}>
-          <form ref={form} onSubmit={submit} className="space-y-3">
+          {session?.role !== "admin" && <p className="text-sm">{t("The demo can look here but not change anything.")}</p>}
+          <form hidden={session?.role !== "admin"} ref={form} onSubmit={submit} className="space-y-3">
             <Field label={t("Username")} name="username" required pattern="[A-Za-z0-9_.\-]{3,32}" hint={t("3-32 letters, numbers, _ . -")} autoComplete="off" />
             <Field label={t("Password")} name="password" type="password" required minLength={12} maxLength={128} hint={t("At least 12 characters")} autoComplete="new-password" />
             <Select label={t("Role")} name="role" defaultValue="analyst">

@@ -108,10 +108,10 @@ export default function CheckPage() {
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-6">
       <header className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-lg font-semibold">
+        <a href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold">
           <ShieldCheck aria-hidden className="size-6 text-brand" />
           Sentinel
-        </span>
+        </a>
         <span className="flex gap-2">
           <LanguagePicker />
           <ThemeToggle />
