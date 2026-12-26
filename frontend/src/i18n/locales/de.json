@@ -456,5 +456,6 @@
  "Where your money went": "Wohin Ihr Geld ging",
  "By merchant": "Nach Händler",
  "Everything else": "Alles Übrige",
- "By month": "Nach Monat"
+ "By month": "Nach Monat",
+ "Say what a held or blocked payment turned out to be: the next model can learn from it.": "Geben Sie an, was eine angehaltene oder blockierte Zahlung tatsächlich war: Das nächste Modell kann daraus lernen."
 }

@@ -150,3 +150,18 @@ def test_amounts_are_judged_by_what_they_buy_where_the_card_lives(guarded):
 def test_unknown_currency_is_refused(guarded, bad):
     client, headers = guarded
     assert client.post(f"{URL}/score", json=payment(**bad), headers=headers).status_code == 422
+
+
+def test_a_held_payment_gets_a_verdict_that_leaves_with_the_export(guarded):
+    client, admin = guarded
+    decision = client.post(f"{URL}/score", json=payment(merchant="=HYPERLINK(1)"), headers=admin).json()
+    assert decision["verdict"] is None
+
+    body = {"verdict": "confirmed_fraud"}
+    reviewed = client.patch(f"{URL}/{decision['id']}/review", json=body, headers=admin)
+
+    assert reviewed.status_code == 200 and reviewed.json()["verdict"] == "confirmed_fraud"
+    assert client.get(f"{URL}/recent", headers=admin).json()[0]["verdict"] == "confirmed_fraud"
+    export = client.get(f"{URL}/export.csv", headers=admin).text
+    assert "confirmed_fraud" in export and "'=HYPERLINK(1)" in export  # not run by a spreadsheet
+    assert client.patch(f"{URL}/999/review", json=body, headers=admin).status_code == 404

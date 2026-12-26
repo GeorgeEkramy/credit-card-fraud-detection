@@ -64,6 +64,12 @@ def test_the_same_card_token_is_a_different_card_for_each_account(site):
 
     assert his["history_size"] == 0
     assert len(site.get("/api/v1/guard/recent", headers=omar).json()) == 1
+    hers = site.get("/api/v1/guard/recent", headers=mona).json()[0]["id"]
+    verdict = {"verdict": "false_positive"}
+    assert site.patch(f"/api/v1/guard/{hers}/review", json=verdict, headers=omar).status_code == 404
+    assert site.patch(f"/api/v1/guard/{hers}/review", json=verdict, headers=mona).status_code == 200
+    exported = site.get("/api/v1/guard/export.csv", headers=omar).text.strip().splitlines()
+    assert len(exported) == 2  # the header and his own decision
 
 
 def test_names_cannot_be_taken_over(site):
@@ -112,7 +118,9 @@ def test_changing_the_password_needs_the_old_one(site):
 def test_deleting_an_account_erases_its_records_and_stops_its_tokens(site):
     who, _ = register(site)
     score(site, who, 900)
-    site.post("/api/v1/guard/score", json=payment(), headers=who)
+    decision = site.post("/api/v1/guard/score", json=payment(), headers=who).json()["id"]
+    verdict = {"verdict": "false_positive"}
+    site.patch(f"/api/v1/guard/{decision}/review", json=verdict, headers=who)
 
     assert site.post(f"{AUTH}/delete", json={"password": PASSWORD}, headers=who).status_code == 204
 

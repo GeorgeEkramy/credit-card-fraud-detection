@@ -456,5 +456,6 @@
  "Where your money went": "您的钱花在哪里",
  "By merchant": "按商户",
  "Everything else": "其他",
- "By month": "按月份"
+ "By month": "按月份",
+ "Say what a held or blocked payment turned out to be: the next model can learn from it.": "记录被拦截或搁置的付款实际情况：下一版模型可以从中学习。"
 }

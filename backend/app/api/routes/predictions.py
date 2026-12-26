@@ -20,10 +20,10 @@ from ..schemas import (
     ReviewRequest,
     Transaction,
 )
+from ..spreadsheet import csv_download
 
 router = APIRouter(prefix="/predictions", tags=["predictions"])
 Scoring = Annotated[ScoringService, Depends(scoring_service)]
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 @router.post("", status_code=201, dependencies=[user_limit("limit_predict")])
@@ -100,12 +100,6 @@ def summary(user: User, repository: History) -> dict:
     return repository.summary()
 
 
-def _safe_cell(value) -> str:
-    """Stop spreadsheets executing user text as a formula (CSV injection)."""
-    text = "" if value is None else str(value)
-    return f"'{text}" if isinstance(value, str) and text.startswith(_FORMULA_PREFIXES) else text
-
-
 @router.get("/export.csv", dependencies=[user_limit("limit_batch")])
 def export(user: User, repository: History, flagged: bool | None = None) -> Response:
     columns = (
@@ -120,16 +114,8 @@ def export(user: User, repository: History, flagged: bool | None = None) -> Resp
         "created_by",
         "reviewed_by",
     )
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(columns)
-    for prediction in repository.search(flagged, 0, 10_000).items:
-        writer.writerow([_safe_cell(getattr(prediction, column)) for column in columns])
-    return Response(
-        output.getvalue(),
-        media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="predictions.csv"'},
-    )
+    found = repository.search(flagged, 0, 10_000).items
+    return csv_download("predictions.csv", columns, ([getattr(p, c) for c in columns] for p in found))
 
 
 @router.get("/{prediction_id}", dependencies=[user_limit("limit_default")])

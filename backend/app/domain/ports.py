@@ -53,6 +53,8 @@ class CardHistory(Protocol):
 
     def add(self, decision: GuardDecision) -> GuardDecision: ...
     def recent(self, limit: int) -> list[GuardDecision]: ...
+    def review(self, decision_id: int, verdict: Verdict, reviewer: str) -> GuardDecision | None:
+        """None if there is no such decision to be seen."""
 
 
 class PolicyStore(Protocol):

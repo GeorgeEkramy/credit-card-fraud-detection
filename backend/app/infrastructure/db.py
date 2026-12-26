@@ -76,6 +76,13 @@ class GuardRow(Base):
     created_by: Mapped[str] = mapped_column(String(64))
 
 
+class GuardReviewRow(Base):
+    __tablename__ = "guard_reviews"
+    decision_id: Mapped[int] = mapped_column(ForeignKey("guard_decisions.id"), primary_key=True)
+    verdict: Mapped[str] = mapped_column(String(32))
+    reviewed_by: Mapped[str] = mapped_column(String(64))
+
+
 class PolicyRow(Base):
     __tablename__ = "guard_policy"
     id: Mapped[int] = mapped_column(primary_key=True)  # one row, id 1
