@@ -682,5 +682,18 @@
  "Two-step sign-in is already on.": "दो चरणों वाला साइन-इन पहले से चालू है।",
  "Start setting up two-step sign-in first.": "पहले दो चरणों वाला साइन-इन सेट करना शुरू करें।",
  "Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off.": "आपका ऑथेंटिकेटर ऐप अब यहाँ जाँचा नहीं जा सकता। इसे बंद करने के लिए रिकवरी कोड से पासवर्ड रीसेट करें।",
- "Enter the code your authenticator app shows.": "वह कोड डालें जो आपका ऑथेंटिकेटर ऐप दिखाता है।"
+ "Enter the code your authenticator app shows.": "वह कोड डालें जो आपका ऑथेंटिकेटर ऐप दिखाता है।",
+ "API keys": "API कुंजियाँ",
+ "Let your own software score payments without your password. A key can do nothing else.": "अपने सॉफ़्टवेयर को बिना पासवर्ड के भुगतानों का आकलन करने दें। कुंजी और कुछ नहीं कर सकती।",
+ "Last used {date}": "आख़िरी बार इस्तेमाल: {date}",
+ "Never used": "कभी इस्तेमाल नहीं हुई",
+ "Press again to delete": "हटाने के लिए फिर दबाएँ",
+ "Delete": "हटाएँ",
+ "Copy this key now. It is shown only once.": "यह कुंजी अभी कॉपी करें। यह सिर्फ़ एक बार दिखती है।",
+ "Make a key": "कुंजी बनाएँ",
+ "Name of the key": "कुंजी का नाम",
+ "For example: shop till": "जैसे: दुकान का काउंटर",
+ "An API key can only score payments. Sign in to do this.": "API कुंजी से सिर्फ़ भुगतान का आकलन हो सकता है। यह करने के लिए साइन इन करें।",
+ "That API key is not valid. It may have been deleted.": "यह API कुंजी मान्य नहीं है। शायद इसे हटा दिया गया है।",
+ "You already have the most API keys allowed. Delete one first.": "आपके पास पहले से अधिकतम API कुंजियाँ हैं। पहले एक हटाएँ।"
 }

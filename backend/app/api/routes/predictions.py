@@ -9,8 +9,8 @@ from pydantic import ValidationError
 
 from ...core.errors import InvalidInputError
 from ...services.scoring import ScoringService
+from ..deps import MACHINE, User, scoring_service, user_limit
 from ..deps import Predictions as History
-from ..deps import User, scoring_service, user_limit
 from ..schemas import (
     BatchRequest,
     BatchResponse,
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/predictions", tags=["predictions"])
 Scoring = Annotated[ScoringService, Depends(scoring_service)]
 
 
-@router.post("", status_code=201, dependencies=[user_limit("limit_predict")])
+@router.post("", status_code=201, dependencies=[user_limit("limit_predict")], openapi_extra=MACHINE)
 def predict(body: PredictRequest, user: User, scoring: Scoring) -> PredictionResponse:
     [record] = scoring.score([body.transaction.model_dump()], [body.reference], user.username)
     return PredictionResponse.of(record)
@@ -46,7 +46,7 @@ def _score_batch(request: Request, scoring: ScoringService, rows: list[dict], ac
     )
 
 
-@router.post("/batch", status_code=201, dependencies=[user_limit("limit_batch")])
+@router.post("/batch", status_code=201, dependencies=[user_limit("limit_batch")], openapi_extra=MACHINE)
 def predict_batch(body: BatchRequest, request: Request, user: User, scoring: Scoring) -> BatchResponse:
     return _score_batch(request, scoring, [t.model_dump() for t in body.transactions], user.username)
 

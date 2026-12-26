@@ -682,5 +682,18 @@
  "Two-step sign-in is already on.": "Die Anmeldung in zwei Schritten ist bereits an.",
  "Start setting up two-step sign-in first.": "Beginnen Sie zuerst mit der Einrichtung der Anmeldung in zwei Schritten.",
  "Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off.": "Ihre Authenticator-App kann hier nicht mehr geprüft werden. Setzen Sie das Passwort mit Ihrem Wiederherstellungscode zurück, um sie auszuschalten.",
- "Enter the code your authenticator app shows.": "Geben Sie den Code ein, den Ihre Authenticator-App zeigt."
+ "Enter the code your authenticator app shows.": "Geben Sie den Code ein, den Ihre Authenticator-App zeigt.",
+ "API keys": "API-Schlüssel",
+ "Let your own software score payments without your password. A key can do nothing else.": "Lassen Sie Ihre eigene Software Zahlungen bewerten, ohne Ihr Passwort. Ein Schlüssel kann nichts anderes.",
+ "Last used {date}": "Zuletzt benutzt: {date}",
+ "Never used": "Noch nie benutzt",
+ "Press again to delete": "Zum Löschen erneut drücken",
+ "Delete": "Löschen",
+ "Copy this key now. It is shown only once.": "Kopieren Sie diesen Schlüssel jetzt. Er wird nur einmal gezeigt.",
+ "Make a key": "Schlüssel erstellen",
+ "Name of the key": "Name des Schlüssels",
+ "For example: shop till": "Zum Beispiel: Ladenkasse",
+ "An API key can only score payments. Sign in to do this.": "Ein API-Schlüssel kann nur Zahlungen bewerten. Melden Sie sich dafür an.",
+ "That API key is not valid. It may have been deleted.": "Dieser API-Schlüssel ist nicht gültig. Vielleicht wurde er gelöscht.",
+ "You already have the most API keys allowed. Delete one first.": "Sie haben schon die höchste Zahl an API-Schlüsseln. Löschen Sie zuerst einen."
 }

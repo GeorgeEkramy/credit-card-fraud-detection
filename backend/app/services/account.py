@@ -4,15 +4,17 @@ import hmac
 
 from ..core.errors import AuthenticationError, ConflictError, InvalidInputError, PermissionDeniedError
 from ..core.security import new_recovery_code, recovery_digest
-from ..domain.entities import DEMO_USERNAME, AuditEvent, Principal, Role, User
+from ..domain.entities import DEMO_USERNAME, ApiKey, AuditEvent, Principal, Role, User
 from ..domain.ports import (
     AccountStore,
+    ApiKeyStore,
     AuditLog,
     PasswordHasher,
     RefreshTokenStore,
     SecondFactorStore,
     UserRepository,
 )
+from .api_keys import ApiKeyService
 from .auth import AuthService, Session
 from .second_factor import SecondFactorService
 
@@ -28,11 +30,14 @@ class AccountService:
         audit: AuditLog,
         second: SecondFactorService,
         factors: SecondFactorStore,
+        keys: ApiKeyService,
+        key_store: ApiKeyStore,
         reserved: set[str],
     ):
         self._users, self._accounts, self._refresh = users, accounts, refresh_tokens
         self._hasher, self._auth, self._audit = hasher, auth, audit
         self._second, self._factors = second, factors
+        self._keys, self._key_store = keys, key_store
         self._reserved = {name.lower() for name in reserved | {DEMO_USERNAME}}
 
     def register(self, username: str, password: str, ip: str) -> tuple[Session, str]:
@@ -54,6 +59,7 @@ class AccountService:
             raise AuthenticationError("The username or recovery code is not correct.")
         self._set_password(user, new_password)
         self._factors.remove(user.id)  # the way back in for someone who has lost their phone
+        self._key_store.remove_all(user.id)  # whoever got in may have made keys
         self._audit.record(AuditEvent(user.username, "password_reset", ip=ip))
         return self._auth.open_session(user), self._issue_code(user)
 
@@ -76,6 +82,9 @@ class AccountService:
 
     def stop_two_step(self, caller: Principal, password: str, code: str) -> None:
         self._second.turn_off(self._proven(caller, password), code)
+
+    def create_key(self, caller: Principal, password: str, name: str) -> tuple[ApiKey, str]:
+        return self._keys.create(self._proven(caller, password), name)
 
     def delete(self, caller: Principal, password: str, ip: str) -> None:
         user = self._proven(caller, password)

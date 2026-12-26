@@ -390,6 +390,7 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 | Method and path | Purpose |
 |---|---|
 | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me` | Sessions |
+| `GET`, `POST /auth/keys`, `DELETE /auth/keys/{id}` | Your API keys |
 | `POST /predictions` | Score one transaction |
 | `POST /predictions/batch`, `/predictions/upload` | Score up to 1,000 as JSON or CSV |
 | `GET /predictions`, `/predictions/{id}`, `/predictions/summary` | History and totals |
@@ -422,6 +423,21 @@ out in your own currency. The table behind it covers 249 countries and territori
 [World Bank](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) figures (CC BY 4.0) and Unicode CLDR by
 [`countries.py`](ml/fraud_ml/countries.py).
 
+### API keys
+
+For a till, a shop or a script that cannot sign in. Make one on the account page and send it in place of the token:
+
+```bash
+curl https://your-server/api/v1/guard/score \
+  -H "Authorization: Bearer $SENTINEL_KEY" -H "Content-Type: application/json" \
+  -d '{"card_id": "tok_8f3a", "amount": 4500, "currency": "EGP", "merchant": "Gadget Depot",
+       "category": "shopping_net", "at": "2026-05-04T23:10:00+02:00"}'
+```
+
+A key works on `POST /predictions`, `/predictions/batch` and `/guard/score` and nowhere else. It is shown once and
+stored only as a keyed digest (HMAC with a server secret, so changing `FRAUD_JWT_SECRET` ends every key); an account
+has at most five; resetting a forgotten password deletes them all.
+
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.
 
@@ -435,7 +451,7 @@ With `FRAUD_SIGNUP=true` anyone can create an account. No email address is asked
 | Forgotten password | A recovery code, shown once at sign-up, sets a new one. It works once and a new code replaces it |
 | Two-step sign-in | Optional code from an authenticator app (TOTP, RFC 6238), set up by scanning a picture. Each code works once, 20 tries a day, the secret is encrypted at rest. The recovery code turns it off if the phone is lost |
 | Privacy | Transactions, cards and reviews are visible only to their account (and the administrator). Another account asking for them gets "not found" |
-| Account page | Change the password (signs out other devices), make a new recovery code, delete the account and its records |
+| Account page | Change the password (signs out other devices), make a new recovery code, manage API keys, delete the account and its records |
 | Demo | A shared account that cannot be changed or deleted, and never sees other people's names |
 
 With sign-up off (the default) the server is one team's console: administrators create the analysts, who share the
@@ -447,7 +463,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FRAUD_JWT_SECRET` | none | Signs tokens and encrypts authenticator secrets; at least 32 characters, required in production. Changing it turns two-step codes off until reset |
+| `FRAUD_JWT_SECRET` | none | Signs tokens, encrypts authenticator secrets and keys API key digests; at least 32 characters, required in production. Changing it ends API keys and turns two-step codes off until reset |
 | `FRAUD_ADMIN_PASSWORD` | none | Creates the first administrator (12+ characters) |
 | `FRAUD_DATABASE_URL` | local SQLite | PostgreSQL in Compose and the cloud |
 | `FRAUD_RATE_LIMIT_STORAGE` | `memory://` | Redis URL, so limits hold across replicas |

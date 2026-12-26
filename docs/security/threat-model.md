@@ -35,6 +35,7 @@ The database and cache are on an internal network. The API publishes no port; on
 | Stolen refresh token | `HttpOnly`, single use, stored hashed; reuse ends every session | `test_reusing_a_refresh_token_ends_every_session` |
 | Password guessing | Argon2id; limits per address and per account; identical errors | `test_login_is_rate_limited`, `test_unknown_user_and_wrong_password_look_the_same` |
 | Stolen password | Optional authenticator code (TOTP); each code used once, 20 tries a day per account; secret encrypted with a key outside the database | `test_sign_in_asks_for_a_code_and_takes_each_once`, `test_tries_at_a_code_are_limited_per_account`, `test_the_secret_is_encrypted_at_rest_and_the_demo_cannot_use_it` |
+| Leaked API key | Can only score; stored as an HMAC under a key outside the database; deletable at once; dies with a password reset; never carries administrator rights | `test_a_key_can_do_nothing_but_score`, `test_an_administrators_key_has_no_administrator_powers` |
 | Privilege escalation | Role checked on the server; unknown fields refused | `test_analyst_cannot_use_admin_routes`, `test_mass_assignment_is_rejected` |
 | Floods and huge requests | Edge and per-user limits, body and batch caps | `test_predictions_are_rate_limited_per_user`, `test_oversized_bodies_are_refused` |
 | Spoofed client address | The proxy overwrites `X-Forwarded-For` | end-to-end check in [`smoke_test.py`](../../deploy/smoke_test.py) |

@@ -5,6 +5,7 @@ import { isDemo, useAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
 import { Action, text } from "../components/Action";
 import { RecoveryCode } from "../components/RecoveryCode";
+import { ApiKeys } from "../components/ApiKeys";
 import { TwoStep } from "../components/TwoStep";
 import { Card, PageHeader, PasswordField } from "../components/ui";
 import { msg, t } from "../i18n";
@@ -52,6 +53,7 @@ export default function Account() {
           </div>
         </Card>
         <TwoStep />
+        <ApiKeys />
         {session?.role !== "admin" && (
           <Card title={t("Delete account")} hint={t("Your transactions, cards and reviews are erased for good. The record of sign-ins is kept for security.")} className="md:col-span-2">
             <div className="max-w-sm">

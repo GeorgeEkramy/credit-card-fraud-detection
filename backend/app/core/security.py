@@ -82,6 +82,14 @@ def new_recovery_code() -> str:
     return "-".join("".join(secrets.choice(_CODE_ALPHABET) for _ in range(5)) for _ in range(4))
 
 
+API_KEY_PREFIX = "sk_"
+
+
+def new_api_key() -> str:
+    """Recognisable in a leaked file, and far too random to guess."""
+    return API_KEY_PREFIX + secrets.token_urlsafe(32)
+
+
 def recovery_digest(code: str) -> str:
     """Spaces, dashes and small letters do not matter. Too random to guess, so a fast hash is enough."""
     return token_digest("".join(c for c in code.upper() if c.isalnum()))
@@ -117,11 +125,16 @@ def totp_step(secret: str, code: str, after: int) -> int | None:
 
 
 class SecretBox:
-    """For secrets that must be read again, such as an authenticator's: encrypted, not hashed."""
+    """Protects stored secrets with a key that is not in the database."""
 
     def __init__(self, key: str):
         derived = hashlib.sha256(f"second-factor:{key}".encode()).digest()
         self._fernet = Fernet(base64.urlsafe_b64encode(derived))
+        self._mac_key = hmac.digest(key.encode(), b"api-keys", "sha256")
+
+    def fingerprint(self, text: str) -> str:
+        """A digest for looking a key up: without the server's key a guess cannot even be tested."""
+        return hmac.new(self._mac_key, text.encode(), "sha256").hexdigest()
 
     def seal(self, text: str) -> str:
         return self._fernet.encrypt(text.encode()).decode()

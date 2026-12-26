@@ -36,6 +36,17 @@ class SecondFactor:
 
 
 @dataclass(frozen=True)
+class ApiKey:
+    """A key a program uses. Only its first characters are kept in the clear, to tell keys apart."""
+
+    id: int
+    name: str
+    prefix: str
+    created_at: datetime
+    last_used_at: datetime | None = None
+
+
+@dataclass(frozen=True)
 class Principal:
     """The authenticated caller, as proven by the access token."""
 

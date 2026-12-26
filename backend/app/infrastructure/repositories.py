@@ -7,6 +7,7 @@ from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..domain.entities import (
+    ApiKey,
     Assessment,
     AuditEvent,
     CardPayment,
@@ -19,6 +20,7 @@ from ..domain.entities import (
     Verdict,
 )
 from .db import (
+    ApiKeyRow,
     AssessmentRow,
     AuditRow,
     GuardReviewRow,
@@ -90,10 +92,49 @@ class SqlAccountStore:
             delete(RefreshTokenRow).where(RefreshTokenRow.user_id == user.id),
             delete(RecoveryRow).where(RecoveryRow.user_id == user.id),
             delete(SecondFactorRow).where(SecondFactorRow.user_id == user.id),
+            delete(ApiKeyRow).where(ApiKeyRow.user_id == user.id),
             delete(UserRow).where(UserRow.id == user.id),
         ):
             self._session.execute(statement)
         self._session.commit()
+
+
+class SqlApiKeyStore:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def add(self, user_id, name, prefix, digest):
+        row = ApiKeyRow(user_id=user_id, name=name, prefix=prefix, digest=digest)
+        self._session.add(row)
+        self._session.commit()
+        return _key(row)
+
+    def list(self, user_id):
+        rows = select(ApiKeyRow).where(ApiKeyRow.user_id == user_id).order_by(ApiKeyRow.id)
+        return [_key(row) for row in self._session.scalars(rows)]
+
+    def find(self, digest):
+        row = self._session.scalar(select(ApiKeyRow).where(ApiKeyRow.digest == digest))
+        return (_key(row), row.user_id) if row else None
+
+    def touch(self, key_id, at):
+        self._session.execute(update(ApiKeyRow).where(ApiKeyRow.id == key_id).values(last_used_at=at))
+        self._session.commit()
+
+    def remove(self, user_id, key_id):
+        mine = delete(ApiKeyRow).where(ApiKeyRow.id == key_id, ApiKeyRow.user_id == user_id)
+        removed = self._session.execute(mine).rowcount == 1
+        self._session.commit()
+        return removed
+
+    def remove_all(self, user_id):
+        self._session.execute(delete(ApiKeyRow).where(ApiKeyRow.user_id == user_id))
+        self._session.commit()
+
+
+def _key(row: ApiKeyRow) -> ApiKey:
+    last = row.last_used_at
+    return ApiKey(row.id, row.name, row.prefix, _utc(row.created_at), _utc(last) if last else None)
 
 
 class SqlSecondFactorStore:

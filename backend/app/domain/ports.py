@@ -9,6 +9,7 @@ from typing import Protocol
 import numpy as np
 
 from .entities import (
+    ApiKey,
     Assessment,
     AuditEvent,
     CardPayment,
@@ -48,6 +49,17 @@ class SecondFactorStore(Protocol):
         """Record a step as used, which also confirms the app. False if it already was."""
 
     def remove(self, user_id: int) -> None: ...
+
+
+class ApiKeyStore(Protocol):
+    def add(self, user_id: int, name: str, prefix: str, digest: str) -> ApiKey: ...
+    def list(self, user_id: int) -> list[ApiKey]: ...
+    def find(self, digest: str) -> tuple[ApiKey, int] | None:
+        """The key and whose it is."""
+
+    def touch(self, key_id: int, at: datetime) -> None: ...
+    def remove(self, user_id: int, key_id: int) -> bool: ...
+    def remove_all(self, user_id: int) -> None: ...
 
 
 class RefreshTokenStore(Protocol):

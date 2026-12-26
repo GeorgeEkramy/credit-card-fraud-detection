@@ -1,5 +1,6 @@
 """Self-service: sign up, reset a forgotten password, change it, delete the account."""
 
+from dataclasses import asdict
 from typing import Annotated
 
 import segno
@@ -7,9 +8,12 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from ...core.errors import PermissionDeniedError
 from ...services.account import AccountService
-from ..deps import Second, User, account_service, client_ip, enforce_limit, ip_limit
+from ..deps import Keys, Second, User, account_service, client_ip, enforce_limit, ip_limit
 from ..schemas import (
+    ApiKeyCreated,
+    ApiKeyView,
     CodeConfirm,
+    NewApiKey,
     PasswordAndCode,
     PasswordChange,
     PasswordConfirm,
@@ -87,3 +91,19 @@ def confirm_two_step(body: CodeConfirm, user: User, accounts: Accounts) -> None:
 @router.post("/two-step/off", status_code=204, dependencies=[ip_limit("limit_login")])
 def stop_two_step(body: PasswordAndCode, user: User, accounts: Accounts) -> None:
     accounts.stop_two_step(user, body.password, body.code)
+
+
+@router.get("/keys")
+def api_keys(user: User, keys: Keys) -> list[ApiKeyView]:
+    return [ApiKeyView(**asdict(key)) for key in keys.list(user.id)]
+
+
+@router.post("/keys", status_code=201, dependencies=[ip_limit("limit_login")])
+def create_api_key(body: NewApiKey, user: User, accounts: Accounts) -> ApiKeyCreated:
+    key, secret = accounts.create_key(user, body.password, body.name)
+    return ApiKeyCreated(**asdict(key), key=secret)
+
+
+@router.delete("/keys/{key_id}", status_code=204, dependencies=[ip_limit("limit_login")])
+def delete_api_key(key_id: int, user: User, keys: Keys) -> None:
+    keys.revoke(user, key_id)
