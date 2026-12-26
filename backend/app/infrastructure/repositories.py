@@ -6,8 +6,19 @@ from datetime import UTC, datetime
 from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
-from ..domain.entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, User, Verdict
+from ..domain.entities import (
+    Assessment,
+    AuditEvent,
+    CardPayment,
+    GuardDecision,
+    Page,
+    Prediction,
+    Role,
+    User,
+    Verdict,
+)
 from .db import (
+    AssessmentRow,
     AuditRow,
     GuardReviewRow,
     GuardRow,
@@ -72,6 +83,7 @@ class SqlAccountStore:
         for statement in (
             delete(GuardReviewRow).where(GuardReviewRow.decision_id.in_(decisions)),
             delete(PredictionRow).where(PredictionRow.created_by == user.username),
+            delete(AssessmentRow).where(AssessmentRow.created_by == user.username),
             delete(GuardRow).where(GuardRow.created_by == user.username),
             delete(RefreshTokenRow).where(RefreshTokenRow.user_id == user.id),
             delete(RecoveryRow).where(RecoveryRow.user_id == user.id),
@@ -292,3 +304,35 @@ class SqlPolicyStore:
     def save(self, values):
         self._session.merge(PolicyRow(id=1, values=values))
         self._session.commit()
+
+
+def _assessment(row: AssessmentRow) -> Assessment:
+    return Assessment(
+        product=row.product,
+        values=row.values,
+        probability=row.probability,
+        reasons=[tuple(r) for r in row.reasons],
+        suggestions=[tuple(x) for x in row.suggestions],
+        model_version=row.model_version,
+        created_by=row.created_by,
+        at=row.at if row.at.tzinfo else row.at.replace(tzinfo=UTC),  # SQLite drops the zone
+        id=row.id,
+    )
+
+
+class SqlAssessmentHistory:
+    def __init__(self, session: Session, owner: str | None = None):
+        self._session, self._owner = session, owner
+
+    def add(self, assessment):
+        fields = {k: v for k, v in asdict(assessment).items() if k not in {"id", "at"}}
+        row = AssessmentRow(**fields)
+        self._session.add(row)
+        self._session.commit()
+        return _assessment(row)
+
+    def recent(self, limit):
+        query = select(AssessmentRow).order_by(AssessmentRow.id.desc()).limit(limit)
+        if self._owner is not None:
+            query = query.where(AssessmentRow.created_by == self._owner)
+        return [_assessment(row) for row in self._session.scalars(query)]

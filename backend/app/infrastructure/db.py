@@ -76,6 +76,19 @@ class GuardRow(Base):
     created_by: Mapped[str] = mapped_column(String(64))
 
 
+class AssessmentRow(Base):
+    __tablename__ = "credit_assessments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product: Mapped[str] = mapped_column(String(32))
+    values: Mapped[dict] = mapped_column(JSON)
+    probability: Mapped[float]
+    reasons: Mapped[list] = mapped_column(JSON)
+    suggestions: Mapped[list] = mapped_column(JSON)
+    model_version: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(String(64), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class GuardReviewRow(Base):
     __tablename__ = "guard_reviews"
     decision_id: Mapped[int] = mapped_column(ForeignKey("guard_decisions.id"), primary_key=True)
