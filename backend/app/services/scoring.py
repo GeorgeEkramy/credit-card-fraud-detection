@@ -40,10 +40,10 @@ class ScoringService:
     def get(self, prediction_id: int) -> Prediction:
         if prediction := self._predictions.get(prediction_id):
             return prediction
-        raise NotFoundError("Prediction not found")
+        raise NotFoundError("That transaction could not be found. It may have been removed.")
 
     def review(self, prediction_id: int, verdict: Verdict, note: str, actor: str) -> Prediction:
         if not (updated := self._predictions.review(prediction_id, verdict, note, actor)):
-            raise NotFoundError("Prediction not found")
+            raise NotFoundError("That transaction could not be found. It may have been removed.")
         self._audit.record(AuditEvent(actor, "reviewed", f"#{prediction_id} {verdict}"))
         return updated

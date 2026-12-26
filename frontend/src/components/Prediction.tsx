@@ -4,7 +4,8 @@ import { post } from "../lib/api";
 import { dateTime, money, risk } from "../lib/format";
 import type { Contribution, Prediction, Verdict } from "../lib/types";
 import { Badge, Button, cx, ErrorNote } from "./ui";
-import { t } from "../i18n";
+import { msg, t } from "../i18n";
+import { notify } from "../lib/notify";
 
 export function RiskMeter({ probability, threshold }: { probability: number; threshold: number }) {
   const flagged = probability >= threshold;
@@ -86,6 +87,7 @@ export function PredictionDetail({ prediction, onReviewed }: { prediction: Predi
   const review = useMutation({
     mutationFn: (verdict: Verdict) => post<Prediction>(`/predictions/${prediction.id}/review`, { verdict }, "PATCH"),
     onSuccess: (updated) => {
+      notify({ message: msg("Your verdict was saved.") });
       onReviewed(updated);
       void queries.invalidateQueries({ queryKey: ["history"] });
       void queries.invalidateQueries({ queryKey: ["summary"] });

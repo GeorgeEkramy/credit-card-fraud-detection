@@ -35,7 +35,9 @@ def predict(body: PredictRequest, user: User, scoring: Scoring) -> PredictionRes
 
 def _score_batch(request: Request, scoring: ScoringService, rows: list[dict], actor: str) -> BatchResponse:
     if len(rows) > (limit := request.app.state.settings.max_batch_size):
-        raise InvalidInputError(f"At most {limit} transactions per request")
+        raise InvalidInputError(
+            "There are too many transactions. The most allowed at once is {limit}.", limit=limit
+        )
     records = scoring.score(rows, [f"batch row {i}" for i in range(1, len(rows) + 1)], actor)
     records.sort(key=lambda r: -r.probability)
     return BatchResponse(
@@ -56,7 +58,10 @@ def predict_csv(file: UploadFile, request: Request, user: User, scoring: Scoring
         reader = csv.DictReader(io.StringIO(file.file.read().decode("utf-8-sig")))
         columns = Transaction.model_fields
         if missing := sorted(set(columns) - set(reader.fieldnames or [])):
-            raise InvalidInputError(f"CSV is missing columns: {', '.join(missing[:5])}")
+            raise InvalidInputError(
+                "The file is missing these columns: {columns}. Download the example to see the layout.",
+                columns=", ".join(missing[:5]),
+            )
         rows = []
         for line, row in enumerate(reader, start=2):
             if len(rows) > request.app.state.settings.max_batch_size:
@@ -65,11 +70,17 @@ def predict_csv(file: UploadFile, request: Request, user: User, scoring: Scoring
                 rows.append(Transaction.model_validate({c: row[c] for c in columns}).model_dump())
             except ValidationError as error:
                 field = error.errors()[0]["loc"][0]
-                raise InvalidInputError(f"CSV line {line}: invalid value for {field}") from error
+                raise InvalidInputError(
+                    "Line {line} of the file: the value in the {column} column is not a valid number.",
+                    line=line,
+                    column=field,
+                ) from error
     except (UnicodeDecodeError, csv.Error) as error:
-        raise InvalidInputError("File is not a valid UTF-8 CSV") from error
+        raise InvalidInputError(
+            "The file is not a CSV text file. Save it as CSV (UTF-8) and try again."
+        ) from error
     if not rows:
-        raise InvalidInputError("CSV has no rows")
+        raise InvalidInputError("The file has a header line but no transactions.")
     return _score_batch(request, scoring, rows, user.username)
 
 

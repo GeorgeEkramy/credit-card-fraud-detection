@@ -55,7 +55,7 @@ def scoring_service(request: Request, session: DbSession) -> ScoringService:
 
 def guard_service(request: Request, session: DbSession) -> GuardService:
     if request.app.state.guard is None:
-        raise UnavailableError("The real-time model is not installed")
+        raise UnavailableError("The real-time guard is not installed on this server.")
     return GuardService(
         request.app.state.guard, SqlCardHistory(session), SqlPolicyStore(session), SqlAuditLog(session)
     )
@@ -74,7 +74,7 @@ def current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> Principal:
     if not credentials:
-        raise AuthenticationError("Not authenticated", {"WWW-Authenticate": "Bearer"})
+        raise AuthenticationError("Please sign in to continue.", {"WWW-Authenticate": "Bearer"})
     return request.app.state.tokens.verify(credentials.credentials)
 
 

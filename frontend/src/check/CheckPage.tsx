@@ -1,8 +1,10 @@
 import { FileSearch, Lock, ShieldCheck, Upload } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, cx, Empty, ErrorNote, LanguagePicker, Select, Stat, ThemeToggle } from "../components/ui";
+import { Badge, Button, Card, cx, Empty, ErrorNote, LanguagePicker, Select, Stat, ThemeToggle, Warning } from "../components/ui";
 import { COUNTRIES, countryOptions, guessCountry } from "../lib/countries";
+import { AppError } from "../lib/errors";
 import { percent } from "../lib/format";
+import { recall, remember } from "../lib/storage";
 import { analyse, type Model, type Reason } from "./engine";
 import { exampleStatement } from "./example";
 import data from "./model.json";
@@ -28,7 +30,7 @@ type Loaded = { statement: Statement; options: Options; name: string };
 export default function CheckPage() {
   const language = useLanguage();
   const [country, setCountry] = useState(() => {
-    const saved = localStorage.getItem("country");
+    const saved = recall("country");
     return saved && saved in COUNTRIES ? saved : guessCountry();
   });
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function CheckPage() {
     setKnown(new Set());
     if (statement.rows.length === 0) {
       setLoaded(null);
-      return setProblem(new Error(msg("That file has no rows. Export your statement as CSV, with a header line.")));
+      return setProblem(new AppError(msg("That file has no rows. Export your statement as CSV, with a header line.")));
     }
     setProblem(null);
     setLoaded({ statement, options: guessOptions(statement, COUNTRIES[country]), name });
@@ -52,12 +54,24 @@ export default function CheckPage() {
 
   async function open(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem(new Error(msg("The file is larger than 5 MB. Export a shorter period.")));
-    load(await file.text(), file.name);
+    if (file.size > MAX_BYTES) {
+      return setProblem(new AppError(msg("The file is larger than 5 MB. Export a shorter period."), {}, 413));
+    }
+    try {
+      const text = await file.text();
+      // Excel and PDF files are not text: say what to do instead of showing nonsense columns.
+      if (text.startsWith("PK") || text.startsWith("%PDF") || text.includes("\u0000")) {
+        return setProblem(new AppError(msg("This looks like an Excel or PDF file. Save it as CSV first, then choose the CSV file.")));
+      }
+      load(text, file.name);
+    } catch (error) {
+      console.error(error);
+      setProblem(new AppError(msg("The file could not be read. Check that it is still there and try again.")));
+    }
   }
 
   function choose(next: string) {
-    localStorage.setItem("country", next);
+    remember("country", next);
     setCountry(next);
     setKnown(new Set());
     setLoaded((now) => now && { ...now, options: guessOptions(now.statement, COUNTRIES[next]) });
@@ -71,13 +85,18 @@ export default function CheckPage() {
 
   const report = useMemo(() => {
     if (!loaded) return null;
-    const { payments, skipped, hasTime } = toPayments(loaded.statement, loaded.options);
-    const results = payments.length ? analyse(payments, hasTime, model) : [];
-    const findings = results
-      .map((result, id) => ({ ...result, ...payments[id]!, id }))
-      .filter((f) => f.flagged)
-      .sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.time - a.time);
-    return { checked: payments.length, skipped, findings };
+    try {
+      const { payments, skipped, hasTime } = toPayments(loaded.statement, loaded.options);
+      const results = payments.length ? analyse(payments, hasTime, model) : [];
+      const findings = results
+        .map((result, id) => ({ ...result, ...payments[id]!, id }))
+        .filter((f) => f.flagged)
+        .sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.time - a.time);
+      return { checked: payments.length, skipped, findings, failed: false };
+    } catch (error) {
+      console.error(error);
+      return { checked: 0, skipped: 0, findings: [], failed: true };
+    }
   }, [loaded]);
 
   const unresolved = report?.findings.filter((f) => !known.has(f.id)) ?? [];
@@ -155,6 +174,9 @@ export default function CheckPage() {
         </Card>
 
         {problem && <ErrorNote error={problem} />}
+        {report?.failed && (
+          <ErrorNote error={new AppError(msg("This statement could not be checked. Try another export from your bank."))} />
+        )}
 
         {loaded && report && (
           <>
@@ -165,15 +187,11 @@ export default function CheckPage() {
             </div>
 
             {report.checked < 10 && (
-              <ErrorNote
-                error={
-                  new Error(
-                    report.checked === 0
-                      ? msg("No payments could be read. Check the columns below.")
-                      : msg("Fewer than 10 payments: too few to know what is usual for you, so treat this result with care."),
-                  )
-                }
-              />
+              <Warning>
+                {report.checked === 0
+                  ? t("No payments could be read. Check the columns below.")
+                  : t("Fewer than 10 payments: too few to know what is usual for you, so treat this result with care.")}
+              </Warning>
             )}
 
             <details className="rounded-xl border border-line bg-surface p-4" open={report.checked === 0}>

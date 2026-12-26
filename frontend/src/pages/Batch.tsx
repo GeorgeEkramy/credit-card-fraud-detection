@@ -7,6 +7,7 @@ import { useSamples } from "../lib/queries";
 import type { BatchResult, Sample } from "../lib/types";
 import { Badge, Button, Card, cx, ErrorNote, Loading, PageHeader, Stat, Table } from "../components/ui";
 import { msg, t } from "../i18n";
+import { AppError } from "../lib/errors";
 
 const MAX_BYTES = 2_000_000;
 
@@ -33,7 +34,10 @@ export default function Batch() {
   function send(file: File | undefined) {
     setProblem(null);
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem(new Error(msg("The file is larger than 2 MB.")));
+    if (file.size > MAX_BYTES) return setProblem(new AppError(msg("The file is larger than 2 MB."), {}, 413));
+    if (/\.(xlsx?|pdf)$/i.test(file.name)) {
+      return setProblem(new AppError(msg("This looks like an Excel or PDF file. Save it as CSV first, then choose the CSV file.")));
+    }
     upload.mutate(file);
   }
 

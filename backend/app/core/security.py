@@ -63,7 +63,7 @@ class TokenService:
             )
             return Principal(int(claims["sub"]), claims["name"], Role(claims["role"]))
         except (jwt.PyJWTError, ValueError) as error:
-            raise AuthenticationError("Invalid or expired token") from error
+            raise AuthenticationError("Your session has ended. Please sign in again.") from error
 
 
 def new_refresh_token() -> str:

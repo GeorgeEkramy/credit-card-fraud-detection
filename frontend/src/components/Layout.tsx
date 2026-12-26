@@ -1,9 +1,11 @@
-import { Activity, FileUp, History, LayoutDashboard, LogOut, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Activity, FileUp, History, LayoutDashboard, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../lib/auth";
-import { Button, cx, LanguagePicker, ThemeToggle } from "./ui";
-import { msg, t } from "../i18n";
+import { ErrorBoundary, OfflineBanner } from "./feedback";
+import { Button, cx, LanguagePicker, Loading, ThemeToggle } from "./ui";
+import { notify } from "../lib/notify";
+import { msg, t, useLanguage } from "../i18n";
 
 const PAGES = [
   { to: "/", label: msg("Overview"), icon: LayoutDashboard },
@@ -18,12 +20,18 @@ const PAGES = [
 export function Layout() {
   const { session, signOut } = useAuth();
   const { pathname } = useLocation();
+  const language = useLanguage();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const [open, setOpen] = useState(false); // the menu on small screens
 
   // Screen reader and keyboard users should land on the new page, not stay in the menu.
   useEffect(() => {
     document.title = `${t(PAGES.find((page) => page.to === pathname)?.label ?? msg("Console"))} · Sentinel`;
+  }, [pathname, language]); // apart from the focus below: choosing a language must not move it
+
+  useEffect(() => {
+    notify(null); // a message belongs to the page it appeared on
     if (first.current) first.current = false;
     else main.current?.focus();
   }, [pathname]);
@@ -43,48 +51,60 @@ export function Layout() {
           </span>
           <div className="flex gap-2 lg:hidden">
             <ThemeToggle />
-            <Button aria-label={t("Sign out")} className="min-w-11 px-0" onClick={() => void signOut()}>
+            <Button aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+              <Menu aria-hidden className="size-4" /> {t("Menu")}
+            </Button>
+          </div>
+        </div>
+        {/* Folded away on small screens, so that the page itself is what you see first. */}
+        <div id="menu" className={cx("lg:flex lg:min-h-0 lg:flex-1 lg:flex-col", !open && "hidden")}>
+          <div className="px-4 pb-2 lg:px-3">
+            <LanguagePicker className="w-full" />
+          </div>
+          <nav aria-label={t("Main")} className="px-2 pb-2 lg:flex-1">
+            <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:flex lg:flex-col">
+              {pages.map(({ to, label, icon: Icon }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end={to === "/"}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      cx(
+                        "flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition-colors lg:justify-start lg:gap-2.5 lg:px-3",
+                        isActive ? "bg-brand text-brand-ink" : "text-ink-soft hover:bg-raised hover:text-ink",
+                      )
+                    }
+                  >
+                    <Icon aria-hidden className="size-4 shrink-0" />
+                    {t(label)}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex items-center gap-2 border-t border-line p-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{session?.username}</p>
+              <p className="text-xs text-ink-soft">{session?.role === "admin" ? t("Administrator") : t("Analyst")}</p>
+            </div>
+            <span className="hidden lg:block">
+              <ThemeToggle />
+            </span>
+            <Button aria-label={t("Sign out")} title={t("Sign out")} className="min-w-11 px-0" onClick={() => void signOut()}>
               <LogOut aria-hidden className="size-4" />
             </Button>
           </div>
         </div>
-        <div className="px-4 pb-2 lg:px-3">
-          <LanguagePicker className="w-full" />
-        </div>
-        <nav aria-label={t("Main")} className="px-2 pb-2 lg:flex-1">
-          <ul className="grid grid-cols-3 gap-1 lg:flex lg:flex-col">
-            {pages.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  end={to === "/"}
-                  className={({ isActive }) =>
-                    cx(
-                      "flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition-colors lg:justify-start lg:gap-2.5 lg:px-3",
-                      isActive ? "bg-brand text-brand-ink" : "text-ink-soft hover:bg-raised hover:text-ink",
-                    )
-                  }
-                >
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  {t(label)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="hidden items-center gap-2 border-t border-line p-3 lg:flex">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{session?.username}</p>
-            <p className="text-xs text-ink-soft">{session?.role === "admin" ? t("Administrator") : t("Analyst")}</p>
-          </div>
-          <ThemeToggle />
-          <Button aria-label={t("Sign out")} title={t("Sign out")} className="min-w-11 px-0" onClick={() => void signOut()}>
-            <LogOut aria-hidden className="size-4" />
-          </Button>
-        </div>
       </aside>
       <main id="main" ref={main} tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 p-4 outline-none sm:p-6 lg:p-8">
-        <Outlet />
+        <OfflineBanner />
+        {/* One page failing leaves the menu working; moving on clears the fault. */}
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   );
