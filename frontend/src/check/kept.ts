@@ -6,11 +6,13 @@ import type { Options, Statement } from "./parse";
 
 export type Loaded = { statement: Statement; options: Options; name: string };
 
-export let kept: { loaded: Loaded | null; known: ReadonlySet<number> } = { loaded: null, known: new Set() };
+/** What the person said about a flagged charge. */
+export type Mark = "mine" | "notMine";
+export let kept: { loaded: Loaded | null; marks: ReadonlyMap<number, Mark> } = { loaded: null, marks: new Map() };
 
 export const keep = (next: typeof kept) => {
   kept = next;
 };
 
 /** For signing out: the next person at this computer must not see it. */
-export const forgetStatement = () => keep({ loaded: null, known: new Set() });
+export const forgetStatement = () => keep({ loaded: null, marks: new Map() });
