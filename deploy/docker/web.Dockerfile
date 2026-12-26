@@ -5,7 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 # The template is rendered to /tmp so the root filesystem can stay read-only.
 ENV API_UPSTREAM="api:8000 resolve" \
     TRUSTED_PROXY_CIDR=127.0.0.1/32 \
@@ -13,7 +13,10 @@ ENV API_UPSTREAM="api:8000 resolve" \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
     NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|TRUSTED_PROXY_CIDR|EDGE_RATE)\$"
 USER root
-RUN echo 'include /tmp/default.conf;' > /etc/nginx/conf.d/default.conf
+# Apply fixes released since the base image was built. curl is unused: health checks use busybox wget.
+RUN apk upgrade --no-cache \
+    && apk del --no-cache curl \
+    && echo 'include /tmp/default.conf;' > /etc/nginx/conf.d/default.conf
 USER 101:101
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
