@@ -38,7 +38,8 @@ resource "azurerm_postgresql_flexible_server_configuration" "this" {
     "log_connections"            = "on"
     "log_disconnections"         = "on"
     "connection_throttle.enable" = "on"
-    "log_min_duration_statement" = "1000" # milliseconds: slow queries only
+    "log_min_duration_statement" = "-1"  # off: it would log values, which can be personal data
+    "pg_qs.query_capture_mode"   = "TOP" # Query Store shows slow queries without them
   }
   name      = each.key
   value     = each.value
