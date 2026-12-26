@@ -11,6 +11,8 @@ import "./index.css";
 import { preferredLanguage, setLanguage } from "./i18n";
 
 watchForUncaughtErrors();
+// Without it the site still works; it just cannot be used offline, so a failure is not worth a message.
+if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 const queries = new QueryClient({
   defaultOptions: {
