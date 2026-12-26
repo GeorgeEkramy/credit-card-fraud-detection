@@ -42,7 +42,8 @@ export function Contributions({ items }: { items: Contribution[] }) {
     <div>
       <h3 className="text-sm font-semibold">Why this score</h3>
       <p className="mb-3 text-xs text-ink-soft">
-        Right of the line pushes towards fraud, left towards legitimate. Units are log-odds.
+        Right of the line pushes towards fraud, left towards legitimate. Longer bars matter more. Values are in log-odds,
+        the model's internal score.
       </p>
       <ul className="space-y-1.5">
         {items.map(({ feature, value }) => (

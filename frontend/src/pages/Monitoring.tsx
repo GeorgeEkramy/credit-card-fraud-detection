@@ -21,7 +21,7 @@ export default function Monitoring() {
         }
       />
       <div className="space-y-4">
-        <Card title="Data drift" hint="Population Stability Index per input: below 0.10 is stable, above 0.25 means the input has shifted.">
+        <Card title="Data drift" hint="Population Stability Index (PSI) per input: below 0.10 is stable, above 0.25 means the input has shifted.">
           {drift.isPending ? (
             <Loading />
           ) : drift.isError ? (
@@ -50,7 +50,7 @@ export default function Monitoring() {
             </>
           )}
         </Card>
-        <Card title="Model selection" hint="Every family tried, ranked by cross-validation on past data. The test column did not influence the choice.">
+        <Card title="Model selection" hint="Every family tried, ranked by cross-validation (CV) on past data. PR-AUC is the area under the precision-recall curve: higher is better. The test column did not influence the choice.">
           {model.isPending ? (
             <Loading />
           ) : model.isError ? (

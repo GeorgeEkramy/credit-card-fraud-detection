@@ -46,7 +46,7 @@ export default function Batch() {
     <>
       <PageHeader
         title="Batch scoring"
-        subtitle="Upload a CSV of up to 1,000 transactions; the riskiest come first"
+        subtitle="Upload a CSV (comma-separated values) file of up to 1,000 transactions; the riskiest come first"
         actions={
           <Button disabled={!samples.data?.length} onClick={() => saveFile(new Blob([toCsv(samples.data!)], { type: "text/csv" }), "example-transactions.csv")}>
             <Download aria-hidden className="size-4" /> Example CSV
