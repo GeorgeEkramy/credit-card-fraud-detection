@@ -1,5 +1,5 @@
 # Edge proxy: serves the console and load-balances the API replicas.
-# API_UPSTREAM, TRUSTED_PROXY_CIDR and EDGE_RATE are filled in when the container starts.
+# The ${...} values are filled in when the container starts; see web.Dockerfile for their defaults.
 
 # Docker's DNS. "resolve" below re-reads it, so replicas can be added or replaced at runtime.
 resolver 127.0.0.11 valid=10s ipv6=off;
@@ -9,6 +9,14 @@ upstream api {
     least_conn;
     server ${API_UPSTREAM} max_fails=2 fail_timeout=10s;
     keepalive 32;
+}
+
+# Azure Front Door's addresses are shared by all its customers, so behind it the ID of our own profile is required
+# too. FRONT_DOOR_ID "any" turns this off. Health probes come from the platform and are not asked.
+map "${FRONT_DOOR_ID}/$http_x_azure_fdid" $through_our_edge {
+    default 0;
+    "~^any/" 1;
+    "~^([^/]+)/\1$" 1;
 }
 
 # First line of defence against floods. The API applies finer limits per user and route.
@@ -22,9 +30,10 @@ server {
     client_header_timeout 10s;
     root /usr/share/nginx/html;
 
-    # Behind a cloud load balancer, take the client address it appended. Ignored from anyone else.
+    # Behind a cloud load balancer or firewall, take the visitor's address from the header it sets (of a list, the
+    # last entry). Ignored from anyone else.
     set_real_ip_from ${TRUSTED_PROXY_CIDR};
-    real_ip_header X-Forwarded-For;
+    real_ip_header ${REAL_IP_HEADER};
 
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
@@ -45,6 +54,7 @@ server {
 
     # The API sets its own security headers, so none are added here.
     location /api/ {
+        if ($through_our_edge = 0) { return 403; }
         limit_req zone=edge burst=60 nodelay;
         limit_req_status 429;
         proxy_pass http://api;
@@ -59,12 +69,14 @@ server {
     }
 
     location /assets/ {
+        if ($through_our_edge = 0) { return 403; }
         include snippets/security-headers.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
 
     location / {
+        if ($through_our_edge = 0) { return 403; }
         include snippets/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         try_files $uri /index.html;
