@@ -695,5 +695,8 @@
  "For example: shop till": "जैसे: दुकान का काउंटर",
  "An API key can only score payments. Sign in to do this.": "API कुंजी से सिर्फ़ भुगतान का आकलन हो सकता है। यह करने के लिए साइन इन करें।",
  "That API key is not valid. It may have been deleted.": "यह API कुंजी मान्य नहीं है। शायद इसे हटा दिया गया है।",
- "You already have the most API keys allowed. Delete one first.": "आपके पास पहले से अधिकतम API कुंजियाँ हैं। पहले एक हटाएँ।"
+ "You already have the most API keys allowed. Delete one first.": "आपके पास पहले से अधिकतम API कुंजियाँ हैं। पहले एक हटाएँ।",
+ "You cannot turn off your own account.": "आप अपना खुद का खाता बंद नहीं कर सकते।",
+ "Turn off": "बंद करें",
+ "Turn on": "चालू करें"
 }

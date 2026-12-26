@@ -8,7 +8,7 @@ from ...domain.entities import Role
 from ...infrastructure.repositories import SqlAuditLog, SqlUserRepository
 from ...services.auth import AuthService
 from ..deps import Admin, DbSession, Reader, auth_service, user_limit
-from ..schemas import AuditResponse, UserCreate, UserResponse
+from ..schemas import AuditResponse, UserCreate, UserResponse, UserState
 
 router = APIRouter(tags=["admin"], dependencies=[user_limit("limit_default")])
 
@@ -27,6 +27,13 @@ def create_user(
 ) -> UserResponse:
     user = auth.create_user(body.username, body.password, body.role, admin.username)
     return UserResponse.model_validate(user)
+
+
+@router.patch("/users/{user_id}")
+def change_user(
+    user_id: int, body: UserState, admin: Admin, auth: Annotated[AuthService, Depends(auth_service)]
+) -> UserResponse:
+    return UserResponse.model_validate(auth.set_active(user_id, body.active, admin))
 
 
 @router.get("/audit")

@@ -33,6 +33,7 @@ class UserRepository(Protocol):
         """Whether the name is in use, ignoring capitals."""
 
     def set_password(self, user_id: int, password_hash: str) -> None: ...
+    def set_active(self, user_id: int, active: bool) -> None: ...
 
 
 class AccountStore(Protocol):

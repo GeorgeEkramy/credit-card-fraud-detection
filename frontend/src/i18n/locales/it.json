@@ -695,5 +695,8 @@
  "For example: shop till": "Per esempio: cassa del negozio",
  "An API key can only score payments. Sign in to do this.": "Una chiave API può solo valutare pagamenti. Accedi per fare questo.",
  "That API key is not valid. It may have been deleted.": "Questa chiave API non è valida. Forse è stata eliminata.",
- "You already have the most API keys allowed. Delete one first.": "Hai già il numero massimo di chiavi API. Eliminane prima una."
+ "You already have the most API keys allowed. Delete one first.": "Hai già il numero massimo di chiavi API. Eliminane prima una.",
+ "You cannot turn off your own account.": "Non puoi disattivare il tuo account.",
+ "Turn off": "Disattiva",
+ "Turn on": "Attiva"
 }

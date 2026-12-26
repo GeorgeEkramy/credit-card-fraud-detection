@@ -155,3 +155,33 @@ def test_sign_ups_are_rate_limited(settings):
             for i in range(3)
         ]
     assert codes == [201, 201, 429]
+
+
+def test_an_administrator_turns_an_account_off_and_on(site):
+    admin, (who, _) = login(site), register(site)
+    key = site.post("/api/v1/auth/keys", json={"name": "till", "password": PASSWORD}, headers=who).json()[
+        "key"
+    ]
+    user_id = next(
+        u["id"] for u in site.get("/api/v1/users", headers=admin).json() if u["username"] == "mona"
+    )
+
+    def turn(active, headers=admin, account=user_id):
+        return site.patch(f"/api/v1/users/{account}", json={"active": active}, headers=headers)
+
+    assert turn(False).json()["active"] is False
+    assert site.get("/api/v1/predictions", headers=who).status_code == 401
+    assert (
+        site.post("/api/v1/predictions", json={}, headers={"Authorization": f"Bearer {key}"}).status_code
+        == 401
+    )
+    assert site.post(f"{AUTH}/refresh", headers=CSRF).status_code == 401
+    assert site.post(f"{AUTH}/login", json={"username": "mona", "password": PASSWORD}).status_code == 401
+    assert turn(True).status_code == 200
+    assert site.post(f"{AUTH}/login", json={"username": "mona", "password": PASSWORD}).status_code == 200
+    assert turn(False, headers=who).status_code == 403  # only an administrator may
+    admin_id = next(
+        u["id"] for u in site.get("/api/v1/users", headers=admin).json() if u["username"] == "admin"
+    )
+    assert turn(False, account=admin_id).status_code == 422
+    assert turn(False, account=9999).status_code == 404

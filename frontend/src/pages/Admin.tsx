@@ -22,6 +22,14 @@ export default function Admin() {
     },
   });
 
+  const change = useMutation({
+    mutationFn: (user: UserAccount) => post<UserAccount>(`/users/${user.id}`, { active: !user.active }, "PATCH"),
+    onSuccess: () => {
+      void queries.invalidateQueries({ queryKey: ["users"] });
+      void queries.invalidateQueries({ queryKey: ["audit"] });
+    },
+  });
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     create.mutate(Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>);
@@ -57,17 +65,28 @@ export default function Admin() {
           ) : users.isError ? (
             <ErrorNote error={users.error} onRetry={() => void users.refetch()} />
           ) : (
+            <>
+            {change.isError && <ErrorNote error={change.error} />}
             <Table caption={t("Accounts")} head={[t("Username"), t("Role"), t("State")]}>
               {users.data.map((u) => (
                 <tr key={u.id}>
                   <td>{u.username}</td>
                   <td>{u.role === "admin" ? t("Administrator") : t("Analyst")}</td>
                   <td>
-                    <Badge tone={u.active ? "ok" : "neutral"}>{u.active ? t("Active") : t("Disabled")}</Badge>
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge tone={u.active ? "ok" : "neutral"}>{u.active ? t("Active") : t("Disabled")}</Badge>
+                      {session?.role === "admin" && u.username !== session.username && (
+                        <Button variant={u.active ? "danger" : "secondary"} busy={change.isPending && change.variables.id === u.id} onClick={() => change.mutate(u)}>
+                          {u.active ? t("Turn off") : t("Turn on")}
+                          <span className="sr-only"> {u.username}</span>
+                        </Button>
+                      )}
+                    </span>
                   </td>
                 </tr>
               ))}
             </Table>
+            </>
           )}
         </Card>
       </div>

@@ -69,6 +69,10 @@ class SqlUserRepository:
         )
         self._session.commit()
 
+    def set_active(self, user_id, active):
+        self._session.execute(update(UserRow).where(UserRow.id == user_id).values(active=active))
+        self._session.commit()
+
 
 class SqlAccountStore:
     def __init__(self, session: Session):

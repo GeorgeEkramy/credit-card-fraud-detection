@@ -115,6 +115,10 @@ class UserCreate(Strict):
     role: Role = Role.ANALYST
 
 
+class UserState(Strict):
+    active: bool
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
