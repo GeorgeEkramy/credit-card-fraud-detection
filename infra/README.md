@@ -20,7 +20,7 @@ availability and IAM permissions are only checked then.
 ```bash
 cd infra/aws            # or azure, gcp
 terraform init
-terraform plan  -out tf.plan -var certificate_arn=arn:aws:acm:...   # azure: -var subscription_id=...  gcp: -var project=...
+terraform plan  -out tf.plan -var certificate_arn=arn:aws:acm:...   # azure: -var subscription_id=... -var 'deployer_ip_ranges=["<your ip>"]'  gcp: -var project=...
 terraform apply tf.plan
 ```
 

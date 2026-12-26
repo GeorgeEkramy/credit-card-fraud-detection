@@ -75,6 +75,7 @@ resource "azurerm_subnet" "apps" {
   resource_group_name  = azurerm_resource_group.this.name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = ["10.30.0.0/23"]
+  service_endpoint { service = "Microsoft.KeyVault" }
   delegation {
     name = "container-apps"
     service_delegation {
@@ -193,6 +194,14 @@ resource "azurerm_key_vault" "this" {
   purge_protection_enabled   = true
   soft_delete_retention_days = 7
   tags                       = local.tags
+
+  # Deny by default: only the application subnet and the machine running Terraform get in.
+  network_acls {
+    default_action             = "Deny"
+    bypass                     = "AzureServices"
+    virtual_network_subnet_ids = [azurerm_subnet.apps.id]
+    ip_rules                   = var.deployer_ip_ranges
+  }
 }
 
 resource "azurerm_user_assigned_identity" "app" {

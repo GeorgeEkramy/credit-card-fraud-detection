@@ -50,3 +50,8 @@ variable "redis_sku" {
   type    = string
   default = "Balanced_B0"
 }
+
+variable "deployer_ip_ranges" {
+  type        = list(string)
+  description = "Public address of the machine running Terraform, which writes the secrets into Key Vault."
+}

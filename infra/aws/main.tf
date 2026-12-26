@@ -361,6 +361,7 @@ resource "aws_ecs_task_definition" "this" {
   ])
 }
 
+#trivy:ignore:AVD-AWS-0053 A web application: the load balancer is the one deliberately public component.
 resource "aws_lb" "this" {
   name                       = var.name
   load_balancer_type         = "application"
