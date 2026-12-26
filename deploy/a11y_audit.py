@@ -111,8 +111,11 @@ def statement_page(audit: Audit, page, base: str, label: str, say: Say) -> None:
     audit.check(page, f"{label} statement")
     page.get_by_role("button", name=say("Try an example")).click()
     audit.check(page, f"{label} statement results")
-    page.locator("summary").click()
+    page.locator("summary", has_text=say("Or paste rows copied from Excel")).click()
+    page.locator("summary").last.click()  # the columns read from the file
     page.get_by_role("button", name=say("I recognise this")).first.click()
+    page.get_by_role("button", name=say("Not mine")).nth(1).click()
+    page.get_by_role("heading", name=say("Letter to your bank")).wait_for()
     audit.check(page, f"{label} statement columns")
     audit.walk_focus(page, f"{label} statement focus")
 
