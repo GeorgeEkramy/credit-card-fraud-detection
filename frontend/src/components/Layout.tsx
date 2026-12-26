@@ -1,4 +1,4 @@
-import { Activity, ChartColumn, FileSearch, FileUp, History, LayoutDashboard, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
+import { Activity, ChartColumn, FileSearch, FileUp, History, Landmark, LayoutDashboard, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { seesAdmin, useAuth } from "../lib/auth";
@@ -20,6 +20,7 @@ const PAGES = [
   { to: "/", label: msg("Overview"), icon: LayoutDashboard },
   { to: "/score", label: msg("Score"), icon: ScanSearch },
   { to: "/guard", label: msg("Guard"), icon: Siren },
+  { to: "/credit", label: msg("Loan risk"), icon: Landmark },
   { to: "/batch", label: msg("Batch"), icon: FileUp },
   { to: "/history", label: msg("History"), icon: History },
   { to: "/monitoring", label: msg("Monitoring"), icon: Activity },
