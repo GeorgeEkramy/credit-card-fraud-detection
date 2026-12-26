@@ -312,6 +312,21 @@ out in your own currency. The table behind it covers 249 countries and territori
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.
 
+## Accounts
+
+With `FRAUD_SIGNUP=true` anyone can create an account. No email address is asked for.
+
+| What | How it works |
+|---|---|
+| Sign up | Username and a password of at least 12 characters; 5 new accounts per address per hour |
+| Forgotten password | A recovery code, shown once at sign-up, sets a new one. It works once and a new code replaces it |
+| Privacy | Transactions, cards and reviews are visible only to their account (and the administrator). Another account asking for them gets "not found" |
+| Account page | Change the password (signs out other devices), make a new recovery code, delete the account and its records |
+| Demo | A shared account that cannot be changed or deleted, and never sees other people's names |
+
+With sign-up off (the default) the server is one team's console: administrators create the analysts, who share the
+review queue.
+
 ## Configuration
 
 Environment variables; see [`config.py`](backend/app/core/config.py) for all of them.
@@ -323,6 +338,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 | `FRAUD_DATABASE_URL` | local SQLite | PostgreSQL in Compose and the cloud |
 | `FRAUD_RATE_LIMIT_STORAGE` | `memory://` | Redis URL, so limits hold across replicas |
 | `FRAUD_ALLOWED_HOSTS` | localhost | Accepted `Host` headers |
+| `FRAUD_SIGNUP` | `false` | `true` lets anyone create an account; each then sees only their own records |
 | `FRAUD_LIMIT_PREDICT` | `120/minute` | Scoring limit per user |
 | `FRAUD_MAX_BATCH_SIZE` | `1000` | Transactions per batch |
 | `EDGE_RATE` | `30r/s` | Requests per client address at the proxy |
@@ -374,6 +390,7 @@ vercel deploy --prod
 | `FRAUD_ADMIN_PASSWORD` | Creates the first administrator |
 | `FRAUD_ALLOWED_HOSTS` | `["*.vercel.app"]` |
 | `FRAUD_DEMO` | `true` lets visitors in without an account |
+| `FRAUD_SIGNUP` | `true` lets visitors create their own account |
 | `DATABASE_URL` | A PostgreSQL address, for example from Neon. Without it, data is lost when the server sleeps |
 | `PORT` | `8000` |
 
