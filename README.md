@@ -187,7 +187,7 @@ rebuilds it and the column choices stay open to correction. Scanned pages (pictu
 |---|---|
 | **Letter to your bank** | Mark charges as not yours and get a dispute letter to edit, copy or download |
 | **Payments that repeat** | Subscriptions and rent, and what each costs a year |
-| **Where the money went** | By merchant and by month |
+| **Where the money went** | By merchant and by month, and the largest single payments |
 | **Shops you trust or reported** | Trusted shops stop warning; a shop you reported is flagged next time. Kept on your device |
 | **Report** | Print it or save it as a PDF |
 

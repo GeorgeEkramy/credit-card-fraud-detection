@@ -661,5 +661,6 @@
  "This PDF is locked": "Этот PDF защищён паролем",
  "Password of the PDF": "Пароль от PDF",
  "It is used inside this browser tab only.": "Он используется только в этой вкладке браузера.",
- "That password did not open the file. Try again.": "Этот пароль не открыл файл. Попробуйте ещё раз."
+ "That password did not open the file. Try again.": "Этот пароль не открыл файл. Попробуйте ещё раз.",
+ "Largest single payments": "Самые крупные разовые платежи"
 }

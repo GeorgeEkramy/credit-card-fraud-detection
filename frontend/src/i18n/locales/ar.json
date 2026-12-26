@@ -661,5 +661,6 @@
  "This PDF is locked": "ملف PDF هذا مقفل",
  "Password of the PDF": "كلمة مرور ملف PDF",
  "It is used inside this browser tab only.": "تُستخدم داخل هذه الصفحة في متصفحك فقط.",
- "That password did not open the file. Try again.": "كلمة المرور هذه لم تفتح الملف. حاول مرة أخرى."
+ "That password did not open the file. Try again.": "كلمة المرور هذه لم تفتح الملف. حاول مرة أخرى.",
+ "Largest single payments": "أكبر المدفوعات المفردة"
 }
