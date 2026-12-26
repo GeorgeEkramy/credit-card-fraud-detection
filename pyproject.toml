@@ -53,6 +53,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["ml", "backend"]
+exclude = ["tests*"]
 
 [tool.pytest.ini_options]
 testpaths = ["ml/tests", "backend/tests"]

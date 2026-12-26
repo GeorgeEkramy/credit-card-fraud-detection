@@ -59,6 +59,42 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
 
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Generate throw-away secrets
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "FRAUD_JWT_SECRET=$(openssl rand -hex 32)"
+            echo "FRAUD_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          } >> "$GITHUB_ENV"
+      - name: Start three API replicas behind the proxy
+        run: docker compose up --detach --build --wait --wait-timeout 240
+      - name: End-to-end and security checks
+        run: python3 deploy/smoke_test.py http://localhost:8080
+      - name: More than one replica served requests
+        run: |
+          served=$(docker compose logs api | grep '"path": "/api/' | cut -d'|' -f1 | sort -u | wc -l)
+          echo "replicas that served requests: $served"
+          test "$served" -ge 2
+      - name: Containers run unprivileged
+        run: |
+          for service in api web; do
+            docker compose exec -T "$service" id -u | grep -vx 0
+          done
+      - name: Survives losing a replica
+        run: |
+          docker kill "$(docker compose ps -q api | head -n 1)"
+          for _ in $(seq 20); do
+            curl --fail --silent --show-error --max-time 5 --output /dev/null http://localhost:8080/healthz
+          done
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail=200
+
   web:
     name: Web
     runs-on: ubuntu-24.04
