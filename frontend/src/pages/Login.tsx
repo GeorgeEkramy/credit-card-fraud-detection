@@ -1,27 +1,43 @@
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { demoAvailable } from "../lib/api";
+import * as api from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Button, ErrorNote, Field } from "../components/ui";
-import { t } from "../i18n";
+import type { Session } from "../lib/types";
+import { RecoveryCode } from "../components/RecoveryCode";
+import { Button, ErrorNote, Field, PasswordField } from "../components/ui";
+import { msg, t } from "../i18n";
 
-export default function Login() {
-  const { signIn, signInDemo, notice } = useAuth();
-  const elsewhere = useLocation().pathname !== "/login"; // shown in place of a page that needs an account
-  const demo = useQuery({ queryKey: ["demo"], queryFn: demoAvailable, retry: false });
+type Mode = "login" | "register" | "reset";
+
+const TITLES: Record<Mode, string> = {
+  login: msg("Sign in to Sentinel"),
+  register: msg("Create your account"),
+  reset: msg("Reset your password"),
+};
+
+const link = "flex min-h-11 items-center text-sm font-medium text-brand underline";
+
+/** Sign in, create an account or reset a password: at /login, and in place of pages that need an account. */
+export default function Login({ start = "login" }: { start?: Mode }) {
+  const { signIn, signInDemo, enter, notice } = useAuth();
+  const options = useQuery({ queryKey: ["auth-options"], queryFn: api.authOptions, retry: false });
+  const { pathname } = useLocation();
+  const elsewhere = !["/login", "/register", "/reset"].includes(pathname);
+  const [mode, setMode] = useState<Mode>(start);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [reveal, setReveal] = useState(false);
+  const [made, setMade] = useState<Session | null>(null); // signed up or reset: the code is shown first
 
-  async function attempt(enter: () => Promise<void>) {
+  async function attempt(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
     try {
-      await enter();
+      await action();
     } catch (problem) {
       setError(problem);
+    } finally {
       setBusy(false);
     }
   }
@@ -29,45 +45,75 @@ export default function Login() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void attempt(() => signIn(String(form.get("username")), String(form.get("password"))));
+    const [username, password, code] = ["username", "password", "code"].map((name) => String(form.get(name) ?? ""));
+    void attempt(async () => {
+      if (mode === "login") await signIn(username!, password!);
+      else setMade(mode === "register" ? await api.register(username!, password!) : await api.resetPassword(username!, code!, password!));
+    });
+  }
+
+  function change(next: Mode) {
+    setError(null);
+    setMode(next);
   }
 
   return (
     <div className="flex justify-center sm:pt-8">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 sm:p-8">
         <ShieldCheck aria-hidden className="size-10 text-brand" />
-        <h1 className="mt-4 text-2xl font-semibold">{t("Sign in to Sentinel")}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{elsewhere ? t("This page needs an account.") : t("Fraud detection console for analysts")}</p>
-        {demo.data && (
-          <div className="mt-6 border-b border-line pb-6">
-            <Button variant="primary" busy={busy} className="w-full" onClick={() => void attempt(signInDemo)}>
-              {t("Try the demo")}
+        <h1 className="mt-4 text-2xl font-semibold">{made ? t("You are in") : t(TITLES[mode])}</h1>
+
+        {made ? (
+          <div className="mt-4 space-y-4">
+            <RecoveryCode code={made.recovery_code ?? ""} username={made.username} />
+            <Button variant="primary" className="w-full" onClick={() => enter(made)}>
+              {t("I saved it, continue")}
             </Button>
-            <p className="mt-2 text-sm text-ink-soft">{t("No account needed. Other visitors can see what you type there.")}</p>
           </div>
+        ) : (
+          <>
+            {elsewhere && <p className="mt-1 text-sm text-ink-soft">{t("This page needs an account.")}</p>}
+            {mode === "register" && <p className="mt-1 text-sm text-ink-soft">{t("Free. No email needed. What you score and review is visible only to you.")}</p>}
+            {mode === "reset" && <p className="mt-1 text-sm text-ink-soft">{t("Use the recovery code you saved when you created the account.")}</p>}
+
+            {options.data?.demo && mode !== "reset" && (
+              <div className="mt-6 border-b border-line pb-6">
+                <Button variant="primary" busy={busy} className="w-full" onClick={() => void attempt(signInDemo)}>
+                  {t("Try the demo")}
+                </Button>
+                <p className="mt-2 text-sm text-ink-soft">{t("No account needed. Other visitors can see what you type there.")}</p>
+              </div>
+            )}
+
+            {/* A form of its own for each mode, so that typing does not carry over. */}
+            <form key={mode} onSubmit={submit} className="mt-6 space-y-4">
+              <Field label={t("Username")} name="username" autoComplete="username" required maxLength={32}
+                {...(mode === "register" ? { pattern: "[A-Za-z0-9_.\\-]{3,32}", hint: t("3-32 letters, numbers, _ . -") } : {})} />
+              {mode === "reset" && <Field label={t("Recovery code")} name="code" autoComplete="off" required maxLength={64} dir="ltr" />}
+              <PasswordField
+                label={mode === "reset" ? t("New password") : t("Password")}
+                name="password"
+                required
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                {...(mode !== "login" ? { minLength: 12, hint: t("At least 12 characters") } : {})}
+              />
+              {(error ?? notice) !== null && <ErrorNote error={error ?? notice} />}
+              <Button type="submit" variant={options.data?.demo && mode !== "reset" ? "secondary" : "primary"} busy={busy} className="w-full">
+                {mode === "login" ? t("Sign in") : mode === "register" ? t("Create account") : t("Set new password")}
+              </Button>
+            </form>
+
+            <div className="mt-2 flex flex-wrap justify-between gap-x-4">
+              {mode !== "login" && <button type="button" className={link} onClick={() => change("login")}>{t("Sign in instead")}</button>}
+              {mode !== "register" && options.data?.signup && <button type="button" className={link} onClick={() => change("register")}>{t("Create an account")}</button>}
+              {mode === "login" && <button type="button" className={link} onClick={() => change("reset")}>{t("Forgot your password?")}</button>}
+            </div>
+
+            <Link to="/statement" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2 text-center text-sm font-medium">
+              {t("Check your own statement (no account needed)")}
+            </Link>
+          </>
         )}
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <Field label={t("Username")} name="username" autoComplete="username" required autoFocus maxLength={32} />
-          <div className="relative">
-            <Field label={t("Password")} name="password" type={reveal ? "text" : "password"} autoComplete="current-password" required maxLength={128} />
-            <button
-              type="button"
-              aria-label={reveal ? t("Hide password") : t("Show password")}
-              aria-pressed={reveal}
-              onClick={() => setReveal(!reveal)}
-              className="absolute end-0 bottom-0 flex size-11 items-center justify-center rounded-lg text-ink-soft"
-            >
-              {reveal ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-            </button>
-          </div>
-          {(error ?? notice) !== null && <ErrorNote error={error ?? notice} />}
-          <Button type="submit" variant={demo.data ? "secondary" : "primary"} busy={busy} className="w-full">
-            {t("Sign in")}
-          </Button>
-        </form>
-        <Link to="/statement" className="mt-6 flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2 text-center text-sm font-medium">
-          {t("Check your own statement (no account needed)")}
-        </Link>
       </div>
     </div>
   );

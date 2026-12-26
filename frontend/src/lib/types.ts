@@ -7,6 +7,8 @@ export interface Session {
   access_token: string;
   username: string;
   role: Role;
+  /** Sent once, when an account is made or its password reset. */
+  recovery_code?: string | null;
 }
 
 export interface Contribution {

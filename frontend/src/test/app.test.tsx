@@ -51,6 +51,22 @@ describe("sign in", () => {
     expect(await screen.findByText("This page needs an account.")).toBeInTheDocument();
   });
 
+  it("shows the recovery code once before letting a new account in", async () => {
+    const session = { access_token: "t", username: "mona", role: "analyst", recovery_code: "ABCDE-FGHJK-MNPQR-STVWX" };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.endsWith("/auth/refresh")) return json({}, 401);
+      if (url.endsWith("/auth/options")) return json({ demo: false, signup: true });
+      return json(session, 201);
+    }));
+    renderApp("/register");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Username"), "mona");
+    await user.type(screen.getByLabelText("Password"), "a-long-enough-password");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText(session.recovery_code)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I saved it, continue" })).toBeInTheDocument();
+  });
+
   it("never writes the token to browser storage", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ access_token: "secret-token", username: "a", role: "analyst" })));
     await api.login("a", "b");
