@@ -12,6 +12,7 @@ const Statement = lazy(() => import("./check/CheckPage"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Score = lazy(() => import("./pages/Score"));
 const Guard = lazy(() => import("./pages/Guard"));
+const Credit = lazy(() => import("./pages/Credit"));
 const Batch = lazy(() => import("./pages/Batch"));
 const History = lazy(() => import("./pages/History"));
 const Monitoring = lazy(() => import("./pages/Monitoring"));
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="account" element={account(<Account />)} />
           <Route path="score" element={account(<Score />)} />
           <Route path="guard" element={account(<Guard />)} />
+          <Route path="credit" element={account(<Credit />)} />
           <Route path="batch" element={account(<Batch />)} />
           <Route path="history" element={account(<History />)} />
           <Route path="monitoring" element={account(<Monitoring />)} />

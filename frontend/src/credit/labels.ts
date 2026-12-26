@@ -61,4 +61,12 @@ export const CREDIT_LABELS = [
   msg("Sales / total assets"),
   msg("Net profit / sales"),
   msg("Current assets without inventory / short-term liabilities"),
+  // the groups the fairness tables compare
+  msg("female"),
+  msg("male"),
+  msg("graduate school"),
+  msg("high school"),
+  msg("university"),
+  msg("other"),
+  msg("50 and over"),
 ];
