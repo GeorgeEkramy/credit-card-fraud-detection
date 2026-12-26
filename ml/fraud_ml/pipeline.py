@@ -164,7 +164,8 @@ def save(
     directory = Path(config.artifacts_dir)
     directory.mkdir(parents=True, exist_ok=True)
     for stale in directory.glob("*"):
-        stale.unlink()
+        if stale.is_file():  # the real-time guard keeps its own model in a sub-folder
+            stale.unlink()
 
     members = []
     for candidate in champion:
