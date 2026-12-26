@@ -24,6 +24,7 @@ export const SERVER_MESSAGES = [
   msg("Please check what you entered."),
   msg("This is not available right now. Please try again later."),
   msg("The real-time guard is not installed on this server."),
+  msg("The repayment-risk models are not installed on this server."),
   msg("The database cannot be reached right now. Please try again in a minute."),
   msg("Too many requests. Please wait a moment and try again."),
   msg("This function is not available. Reload the page to get the latest version."),

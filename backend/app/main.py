@@ -13,9 +13,11 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from fraud_ml.credit.serving import load_all
+
 from . import bootstrap
 from .api.messages import explain
-from .api.routes import account, admin, auth, guard, health, model, predictions
+from .api.routes import account, admin, auth, credit, guard, health, model, predictions
 from .core.config import Settings, get_settings
 from .core.errors import AppError, ConflictError, InvalidInputError, UnavailableError
 from .core.logging import configure_logging, request_id
@@ -42,6 +44,8 @@ def create_app(
         app.state.scorer = scorer or EnsembleScorer(settings.artifacts_dir)
         folder = Path(settings.artifacts_dir) / "guard"
         app.state.guard = risk_model or (LightGBMRiskModel(folder) if folder.is_dir() else None)
+        folder = Path(settings.artifacts_dir) / "credit"
+        app.state.credit = load_all(folder) if folder.is_dir() else {}
         bootstrap.run(settings, app.state.sessions, app.state.hasher)
         yield
 
@@ -73,7 +77,7 @@ def create_app(
     app.add_middleware(ObservabilityMiddleware)
 
     _add_error_handlers(app)
-    routers = (auth, account, predictions, guard, model, admin)
+    routers = (auth, account, predictions, guard, credit, model, admin)
     for router in (module.router for module in routers):
         app.include_router(router, prefix="/api/v1")
     app.include_router(health.router)
