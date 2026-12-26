@@ -6,11 +6,13 @@ COPY backend backend
 # CatBoost depends on plotting libraries that scoring never imports: drop them from the image.
 RUN python -m venv /venv \
     && /venv/bin/pip install --no-cache-dir . \
-    && /venv/bin/pip uninstall --yes matplotlib pillow plotly graphviz
+    && /venv/bin/pip uninstall --yes matplotlib pillow plotly graphviz pip
 
 FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 # libgomp: OpenMP runtime used by the gradient boosting libraries.
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+# pip is removed: a running service installs nothing, and pip bundles its own copies of several libraries.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall --yes pip
 COPY --from=build /venv /venv
 COPY artifacts /srv/artifacts
 ENV PATH=/venv/bin:$PATH \
