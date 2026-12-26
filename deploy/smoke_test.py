@@ -37,6 +37,8 @@ check("health check", request("GET", "/healthz")[0] == 200)
 
 status, headers, page = request("GET", "/history")  # a client-side route
 check("console is served, including deep links", status == 200 and b'id="root"' in page)
+_, _, statement_page = request("GET", "/check.html")
+check("statement page may not connect anywhere", b"connect-src" in statement_page)
 check("content security policy", "script-src 'self'" in headers.get("Content-Security-Policy", ""))
 sniffing = headers["X-Content-Type-Options"]
 check("no framing, no sniffing", headers["X-Frame-Options"] == "DENY" and sniffing == "nosniff")

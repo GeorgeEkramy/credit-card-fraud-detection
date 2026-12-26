@@ -47,6 +47,9 @@ export default function Login() {
             Sign in
           </Button>
         </form>
+        <a href="/check.html" className="mt-6 flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2 text-center text-sm font-medium">
+          Check your own statement (no account needed)
+        </a>
       </div>
     </main>
   );
