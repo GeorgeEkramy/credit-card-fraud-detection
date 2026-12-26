@@ -701,5 +701,20 @@
  "Turn on": "Включить",
  "Summary of decisions": "Сводка решений",
  "Found to be fraud": "Оказались мошенничеством",
- "Of the payments you judged, {share} were fraud.": "Из оценённых вами платежей мошенническими были {share}."
+ "Of the payments you judged, {share} were fraud.": "Из оценённых вами платежей мошенническими были {share}.",
+ "Alerts to your system": "Оповещения в вашу систему",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "Когда платёж нужно проверить или заблокировать, копия отправляется на ваш веб-адрес. Адреса Slack и Google Chat тоже подходят.",
+ "Sending to": "Отправляется на",
+ "Last alert delivered {date}": "Последнее оповещение доставлено {date}",
+ "Last alert was not accepted {date}. Check the address and your system.": "Последнее оповещение не принято {date}. Проверьте адрес и вашу систему.",
+ "Nothing sent yet": "Пока ничего не отправлено",
+ "Send a test": "Отправить тест",
+ "Stop sending": "Прекратить отправку",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "Скопируйте этот секрет подписи сейчас. Он показывается только один раз. Ваша система проверяет по нему, что оповещение действительно от нас.",
+ "Save the address": "Сохранить адрес",
+ "Web address": "Веб-адрес",
+ "It must start with https://": "Должен начинаться с https://",
+ "The address must start with https:// and lead to a public website.": "Адрес должен начинаться с https:// и вести на общедоступный сайт.",
+ "That web address could not be found. Check the spelling.": "Этот веб-адрес не найден. Проверьте написание.",
+ "No web address is saved yet.": "Веб-адрес ещё не сохранён."
 }

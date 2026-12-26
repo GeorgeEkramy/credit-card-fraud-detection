@@ -701,5 +701,20 @@
  "Turn on": "تفعيل",
  "Summary of decisions": "ملخص القرارات",
  "Found to be fraud": "تبيّن أنها احتيال",
- "Of the payments you judged, {share} were fraud.": "من المدفوعات التي حكمت عليها، {share} كانت احتيالًا."
+ "Of the payments you judged, {share} were fraud.": "من المدفوعات التي حكمت عليها، {share} كانت احتيالًا.",
+ "Alerts to your system": "تنبيهات إلى نظامك",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "عندما تستحق دفعة المراجعة أو الحظر، تُرسل نسخة إلى عنوانك على الويب. وتعمل عناوين Slack وGoogle Chat أيضًا.",
+ "Sending to": "يُرسل إلى",
+ "Last alert delivered {date}": "سُلّم آخر تنبيه {date}",
+ "Last alert was not accepted {date}. Check the address and your system.": "لم يُقبل آخر تنبيه {date}. تحقق من العنوان ومن نظامك.",
+ "Nothing sent yet": "لم يُرسل شيء بعد",
+ "Send a test": "أرسل تجربة",
+ "Stop sending": "أوقف الإرسال",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "انسخ سر التوقيع هذا الآن. يظهر مرة واحدة فقط. يستخدمه نظامك للتأكد من أن التنبيه منا حقًا.",
+ "Save the address": "احفظ العنوان",
+ "Web address": "عنوان الويب",
+ "It must start with https://": "يجب أن يبدأ بـ https://",
+ "The address must start with https:// and lead to a public website.": "يجب أن يبدأ العنوان بـ https:// وأن يشير إلى موقع عام.",
+ "That web address could not be found. Check the spelling.": "تعذر العثور على عنوان الويب هذا. تحقق من كتابته.",
+ "No web address is saved yet.": "لم يُحفظ أي عنوان ويب بعد."
 }

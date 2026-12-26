@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, create_engine, event
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -60,6 +60,17 @@ class ApiKeyRow(Base):
     digest: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(default=now)
     last_used_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class WebhookRow(Base):
+    """Where alerts go. The address and the signing secret are both encrypted."""
+
+    __tablename__ = "webhooks"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    sealed_url: Mapped[str] = mapped_column(Text)
+    sealed_secret: Mapped[str] = mapped_column(String(255))
+    last_at: Mapped[datetime | None] = mapped_column(default=None)
+    last_ok: Mapped[bool | None] = mapped_column(default=None)
 
 
 class PredictionRow(Base):

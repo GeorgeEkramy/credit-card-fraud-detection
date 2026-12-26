@@ -8,12 +8,24 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from ...core.errors import PermissionDeniedError
 from ...services.account import AccountService
-from ..deps import Keys, Second, User, account_service, client_ip, enforce_limit, ip_limit
+from ..deps import (
+    Hooks,
+    Keys,
+    Second,
+    User,
+    account_service,
+    client_ip,
+    enforce_limit,
+    ip_limit,
+    user_limit,
+)
 from ..schemas import (
     ApiKeyCreated,
     ApiKeyView,
     CodeConfirm,
+    Delivery,
     NewApiKey,
+    NewWebhook,
     PasswordAndCode,
     PasswordChange,
     PasswordConfirm,
@@ -23,6 +35,8 @@ from ..schemas import (
     SessionResponse,
     TwoStepSetup,
     TwoStepStatus,
+    WebhookSecret,
+    WebhookView,
 )
 from .auth import COOKIE, COOKIE_PATH, csrf_guard, respond
 
@@ -107,3 +121,25 @@ def create_api_key(body: NewApiKey, user: User, accounts: Accounts) -> ApiKeyCre
 @router.delete("/keys/{key_id}", status_code=204, dependencies=[ip_limit("limit_login")])
 def delete_api_key(key_id: int, user: User, keys: Keys) -> None:
     keys.revoke(user, key_id)
+
+
+@router.get("/webhook")
+def webhook(user: User, hooks: Hooks) -> WebhookView:
+    url, last_at, last_ok = hooks.view(user.id)
+    return WebhookView(url=url, last_at=last_at, last_ok=last_ok)
+
+
+# An address that receives copies of payments: it takes the password, like a new key.
+@router.post("/webhook", dependencies=[ip_limit("limit_login")])
+def set_webhook(body: NewWebhook, user: User, accounts: Accounts) -> WebhookSecret:
+    return WebhookSecret(secret=accounts.set_webhook(user, body.password, body.url))
+
+
+@router.post("/webhook/test", dependencies=[user_limit("limit_batch")])
+def test_webhook(user: User, hooks: Hooks) -> Delivery:
+    return Delivery(delivered=hooks.test(user.id))
+
+
+@router.delete("/webhook", status_code=204, dependencies=[ip_limit("limit_login")])
+def remove_webhook(user: User, hooks: Hooks) -> None:
+    hooks.remove(user)

@@ -701,5 +701,20 @@
  "Turn on": "Activer",
  "Summary of decisions": "Résumé des décisions",
  "Found to be fraud": "Confirmées comme fraude",
- "Of the payments you judged, {share} were fraud.": "Parmi les paiements que vous avez jugés, {share} étaient des fraudes."
+ "Of the payments you judged, {share} were fraud.": "Parmi les paiements que vous avez jugés, {share} étaient des fraudes.",
+ "Alerts to your system": "Alertes vers votre système",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "Quand un paiement doit être vérifié ou bloqué, une copie est envoyée à votre adresse web. Les adresses Slack et Google Chat fonctionnent aussi.",
+ "Sending to": "Envoi vers",
+ "Last alert delivered {date}": "Dernière alerte remise le {date}",
+ "Last alert was not accepted {date}. Check the address and your system.": "La dernière alerte n’a pas été acceptée le {date}. Vérifiez l’adresse et votre système.",
+ "Nothing sent yet": "Rien envoyé pour l’instant",
+ "Send a test": "Envoyer un test",
+ "Stop sending": "Arrêter l’envoi",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "Copiez ce secret de signature maintenant. Il n’est affiché qu’une fois. Votre système s’en sert pour vérifier qu’une alerte vient bien de nous.",
+ "Save the address": "Enregistrer l’adresse",
+ "Web address": "Adresse web",
+ "It must start with https://": "Elle doit commencer par https://",
+ "The address must start with https:// and lead to a public website.": "L’adresse doit commencer par https:// et mener à un site public.",
+ "That web address could not be found. Check the spelling.": "Cette adresse web est introuvable. Vérifiez l’orthographe.",
+ "No web address is saved yet.": "Aucune adresse web n’est encore enregistrée."
 }

@@ -41,7 +41,8 @@ The database and cache are on an internal network. The API publishes no port; on
 | Spoofed client address | The proxy overwrites `X-Forwarded-For` | end-to-end check in [`smoke_test.py`](../../deploy/smoke_test.py) |
 | Tampered or malicious model file | Native formats only, SHA-256 verified, no upload route | `test_tampered_artifacts_are_refused`, `test_model_file_cannot_escape_the_artifacts_folder` |
 | Information leaks | Errors echo no input and no stack trace; `/metrics` private; docs off in production | `test_xss_payload_is_rejected_and_never_reflected`, end-to-end checks |
-| Server-side request forgery | The server fetches no user-supplied URL | code review |
+| Server-side request forgery (the alert address is typed by the user) | HTTPS on port 443 only; every address the name resolves to must be public; connects to the address that was checked, so it cannot be rebound; no redirects; the response body is never read or shown | `test_private_addresses_are_not_public`, `test_a_name_that_points_inside_is_refused`, `test_the_connection_goes_to_the_address_that_was_checked` |
+| Alerts used to copy out data, or forged alerts | Setting the address needs the password; a password reset removes it; address and secret encrypted; each alert signed with a time stamp | `test_setting_an_address_needs_the_password_and_a_public_host`, `test_a_password_reset_stops_the_alerts`, `test_the_signature_covers_the_time_and_the_body` |
 | Vulnerable or malicious dependencies | Audits, CodeQL, Trivy, ZAP; actions and images pinned by hash; secret scanning | CI |
 | Container escape and lateral movement | Non-root, read-only filesystem, no capabilities, no new privileges | CI container checks |
 | Repudiation | Audit log of sign-ins, account changes, scorings and reviews | `test_security_events_are_audited` |

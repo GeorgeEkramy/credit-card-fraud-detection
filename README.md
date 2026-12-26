@@ -391,6 +391,7 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 |---|---|
 | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me` | Sessions |
 | `GET`, `POST /auth/keys`, `DELETE /auth/keys/{id}` | Your API keys |
+| `GET`, `POST`, `DELETE /auth/webhook`, `POST /auth/webhook/test` | Where to send alerts |
 | `POST /predictions` | Score one transaction |
 | `POST /predictions/batch`, `/predictions/upload` | Score up to 1,000 as JSON or CSV |
 | `GET /predictions`, `/predictions/{id}`, `/predictions/summary` | History and totals |
@@ -438,6 +439,27 @@ A key works on `POST /predictions`, `/predictions/batch` and `/guard/score` and 
 stored only as a keyed digest (HMAC with a server secret, so changing `FRAUD_JWT_SECRET` ends every key); an account
 has at most five; resetting a forgotten password deletes them all.
 
+### Alerts to your system
+
+Save an `https://` address on the account page and every payment the guard says to `review` or `block` is posted to
+it, a moment after the answer. Slack, Google Chat and Mattermost incoming-webhook addresses show it as a message.
+
+```json
+{"event": "payment.flagged", "text": "Sentinel: block the payment of 4,500.00 EGP at Gadget Depot (...)",
+ "decision": {"card_id": "tok_8f3a", "action": "block", "probability": 0.91}}
+```
+
+Check that it came from us: `X-Sentinel-Signature` is `sha256=` and the HMAC-SHA256, under your signing secret, of
+`X-Sentinel-Timestamp`, a dot and the body. Refuse old timestamps.
+
+```python
+expected = "sha256=" + hmac.new(secret.encode(), f"{timestamp}.".encode() + body, "sha256").hexdigest()
+ok = hmac.compare_digest(expected, signature) and time.time() - int(timestamp) < 300
+```
+
+An alert is tried once, with a 5 second limit and no retries, and the account page shows whether the last one
+arrived. Keep the history in Sentinel as the record, not the alerts.
+
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.
 
@@ -451,7 +473,7 @@ With `FRAUD_SIGNUP=true` anyone can create an account. No email address is asked
 | Forgotten password | A recovery code, shown once at sign-up, sets a new one. It works once and a new code replaces it |
 | Two-step sign-in | Optional code from an authenticator app (TOTP, RFC 6238), set up by scanning a picture. Each code works once, 20 tries a day, the secret is encrypted at rest. The recovery code turns it off if the phone is lost |
 | Privacy | Transactions, cards and reviews are visible only to their account (and the administrator). Another account asking for them gets "not found" |
-| Account page | Change the password (signs out other devices), make a new recovery code, manage API keys, delete the account and its records |
+| Account page | Change the password (signs out other devices), make a new recovery code, manage API keys and alerts, delete the account and its records |
 | Demo | A shared account that cannot be changed or deleted, and never sees other people's names |
 
 With sign-up off (the default) the server is one team's console: administrators create the analysts, who share the

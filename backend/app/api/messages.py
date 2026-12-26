@@ -25,6 +25,7 @@ LABELS = {
     "review_cost": "Cost of one manual review",
     "role": "Role",
     "transactions": "Transactions",
+    "url": "Web address",
     "username": "Username",
     "verdict": "Verdict",
 }
