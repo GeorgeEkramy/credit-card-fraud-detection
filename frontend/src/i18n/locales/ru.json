@@ -695,5 +695,8 @@
  "For example: shop till": "Например: касса магазина",
  "An API key can only score payments. Sign in to do this.": "Ключ API может только оценивать платежи. Войдите, чтобы сделать это.",
  "That API key is not valid. It may have been deleted.": "Этот ключ API недействителен. Возможно, он удалён.",
- "You already have the most API keys allowed. Delete one first.": "У вас уже максимальное число ключей API. Сначала удалите один."
+ "You already have the most API keys allowed. Delete one first.": "У вас уже максимальное число ключей API. Сначала удалите один.",
+ "You cannot turn off your own account.": "Нельзя отключить собственную учётную запись.",
+ "Turn off": "Отключить",
+ "Turn on": "Включить"
 }

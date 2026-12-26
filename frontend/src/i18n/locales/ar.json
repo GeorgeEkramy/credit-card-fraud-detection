@@ -695,5 +695,8 @@
  "For example: shop till": "مثلًا: صندوق المتجر",
  "An API key can only score payments. Sign in to do this.": "مفتاح API يقيّم المدفوعات فقط. سجّل الدخول للقيام بهذا.",
  "That API key is not valid. It may have been deleted.": "مفتاح API هذا غير صالح. ربما تم حذفه.",
- "You already have the most API keys allowed. Delete one first.": "لديك بالفعل أقصى عدد مسموح من مفاتيح API. احذف واحدًا أولًا."
+ "You already have the most API keys allowed. Delete one first.": "لديك بالفعل أقصى عدد مسموح من مفاتيح API. احذف واحدًا أولًا.",
+ "You cannot turn off your own account.": "لا يمكنك إيقاف حسابك أنت.",
+ "Turn off": "إيقاف",
+ "Turn on": "تفعيل"
 }

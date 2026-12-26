@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from ..core.errors import AuthenticationError, ConflictError, NotFoundError
+from ..core.errors import AuthenticationError, ConflictError, InvalidInputError, NotFoundError
 from ..core.security import TokenService, new_refresh_token, token_digest
-from ..domain.entities import DEMO_USERNAME, AuditEvent, Role, User
+from ..domain.entities import DEMO_USERNAME, AuditEvent, Principal, Role, User
 from ..domain.ports import AuditLog, PasswordHasher, RefreshTokenStore, UserRepository
 from .second_factor import SecondFactorService
 
@@ -71,6 +71,20 @@ class AuthService:
         user = self._users.add(username, self._hasher.hash(password), role)
         self._audit.record(AuditEvent(actor, "user_created", f"{username} ({role})"))
         return user
+
+    def set_active(self, user_id: int, active: bool, admin: Principal) -> User:
+        """Turning an account off takes effect on its next request, whatever it signed in with."""
+        if user_id == admin.id:  # and so there is always one administrator left
+            raise InvalidInputError("You cannot turn off your own account.")
+        if not (user := self._users.get(user_id)):
+            raise NotFoundError
+        self._users.set_active(user.id, active)
+        if not active:
+            self._refresh.revoke_all(user.id)  # turning it on again does not bring old sessions back
+        self._audit.record(
+            AuditEvent(admin.username, "user_enabled" if active else "user_disabled", user.username)
+        )
+        return self._users.get(user.id)
 
     def open_session(self, user: User) -> Session:
         refresh_token = new_refresh_token()

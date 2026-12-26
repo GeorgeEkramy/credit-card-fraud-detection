@@ -402,7 +402,7 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 | `GET /model`, `/model/samples`, `/model/drift` | Model card, example transactions, drift |
 | `POST /credit/{business,cardholder,company}/score`, `/batch` | Repayment risk for one borrower or up to 1,000 |
 | `GET /credit/models`, `/credit/history` | Inputs and quality of each model; your own assessments |
-| `GET`, `POST /users`, `GET /audit` | Administrators only |
+| `GET`, `POST /users`, `PATCH /users/{id}`, `GET /audit` | Administrators only |
 
 ### Real-time guard
 
@@ -456,6 +456,9 @@ With `FRAUD_SIGNUP=true` anyone can create an account. No email address is asked
 
 With sign-up off (the default) the server is one team's console: administrators create the analysts, who share the
 review queue.
+
+An administrator can turn any account but their own off and on again. It takes effect on that account's next request,
+whether it signs in with a password, an open session or an API key.
 
 ## Configuration
 
