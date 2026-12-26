@@ -81,3 +81,52 @@ stored by the service are the starting point.
 - One bank, one region, 2013. Fraud patterns change.
 - No cardholder history (velocity, location, merchant), usually the strongest signals in production.
 - **Fairness could not be assessed:** the data has no information about cardholders. Do this before real use.
+
+# Statement checker model
+
+A second model, behind the "Check my statement" page. The model above cannot score a personal statement, because
+its inputs are one bank's private components.
+
+- **Purpose:** point a person to the payments in their own statement that are worth a look. It does not decide
+  anything and cannot know that a payment is fraud.
+- **Data:** [simulated card histories](../data/README.md) split by time (60/20/20). Each history is cut into
+  statements of 30 to 90 days; a third keep only the date, as many bank exports do.
+- **Inputs:** 17 comparisons with the rest of the same statement: amount against the usual, how familiar the
+  merchant is, how many and how large the payments around it are, time of day, weekday and repeats. No currency,
+  identity, location, age or gender.
+- **Model:** LightGBM exported as JSON and run in the browser by
+  [`engine.ts`](../frontend/src/check/engine.ts). Training fails if the browser's scores differ from LightGBM's by
+  more than 0.0001.
+
+## Performance on the later period
+
+370,243 payments, 1,325 of them fraud, in 2,398 statements. PR-AUC 0.922, ROC-AUC 0.997.
+
+| Label shown | Probability at least | Fraud found | Flags that were fraud | Flags per 1,000 payments |
+|---|---|---|---|---|
+| Worth a look (everything flagged) | 0.21 | 89% | 82% | 3.9 |
+| Check this first | 0.54 | 85% | 91% | 3.3 |
+
+Both cut-offs were chosen on the validation period: the first counts missing a fraud as worse than a false alarm,
+the second weighs them equally.
+
+| What was tried (validation PR-AUC) | |
+|---|---|
+| Only the payments before each one | 0.80 |
+| Payments before and after | 0.90 |
+| Both, plus past-only counts, week-wide large payments and weekday | 0.93 |
+
+Hand-written fraud rules (a tiny test charge, a very large payment, a burst) were right only 0.1% to 6% of the
+time on the test period and were removed. Two billing checks remain because they state facts: the same amount
+charged twice within a day, and a monthly payment that went up.
+
+## Limitations
+
+- **Simulated data.** The fraud patterns are the simulator's. Do not expect these numbers on real statements.
+- Short bursts score lower: in the example statement, three stolen-card charges score 24% to 34%, so they show as
+  "Worth a look" and not "Check this first".
+- It does not recognise card testing: a very small verification charge is not flagged.
+- The same simulated cards appear in the training and test periods.
+- It reads payments made after the one it judges, so it suits reviewing a statement, not approving a payment as it
+  happens.
+
