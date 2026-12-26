@@ -1,44 +1,13 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import * as api from "../lib/api";
 import { isDemo, useAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
+import { Action, text } from "../components/Action";
 import { RecoveryCode } from "../components/RecoveryCode";
-import { Button, Card, ErrorNote, PageHeader, PasswordField } from "../components/ui";
+import { TwoStep } from "../components/TwoStep";
+import { Card, PageHeader, PasswordField } from "../components/ui";
 import { msg, t } from "../i18n";
-
-/** A small form: its fields, a button, and its own waiting and failure states. */
-function Action({ submit, label, danger, children }: { submit: (form: FormData) => Promise<void>; label: string; danger?: boolean; children: ReactNode }) {
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function run(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const element = event.currentTarget;
-    setBusy(true);
-    setError(null);
-    try {
-      await submit(new FormData(element));
-      element.reset();
-    } catch (problem) {
-      setError(problem);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={(event) => void run(event)} className="space-y-3">
-      {children}
-      {error !== null && <ErrorNote error={error} />}
-      <Button type="submit" variant={danger ? "danger" : "primary"} busy={busy}>
-        {label}
-      </Button>
-    </form>
-  );
-}
-
-const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
 export default function Account() {
   const { session, leave } = useAuth();
@@ -82,6 +51,7 @@ export default function Account() {
             {code && <RecoveryCode code={code} username={session?.username ?? ""} />}
           </div>
         </Card>
+        <TwoStep />
         {session?.role !== "admin" && (
           <Card title={t("Delete account")} hint={t("Your transactions, cards and reviews are erased for good. The record of sign-ins is kept for security.")} className="md:col-span-2">
             <div className="max-w-sm">

@@ -17,6 +17,7 @@ from .entities import (
     Prediction,
     Role,
     Scored,
+    SecondFactor,
     User,
     Verdict,
 )
@@ -38,6 +39,15 @@ class AccountStore(Protocol):
     def set_recovery_digest(self, user_id: int, digest: str) -> None: ...
     def erase(self, user: User) -> None:
         """Delete the account and everything recorded under it, all or nothing."""
+
+
+class SecondFactorStore(Protocol):
+    def get(self, user_id: int) -> SecondFactor | None: ...
+    def put(self, user_id: int, factor: SecondFactor) -> None: ...
+    def use(self, user_id: int, step: int) -> bool:
+        """Record a step as used, which also confirms the app. False if it already was."""
+
+    def remove(self, user_id: int) -> None: ...
 
 
 class RefreshTokenStore(Protocol):

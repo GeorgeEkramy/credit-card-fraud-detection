@@ -27,6 +27,15 @@ class User:
 
 
 @dataclass(frozen=True)
+class SecondFactor:
+    """An authenticator app on an account. In use once a first code has confirmed it."""
+
+    sealed_secret: str
+    confirmed: bool = False
+    last_step: int = 0  # the 30-second step of the last accepted code, which cannot be used again
+
+
+@dataclass(frozen=True)
 class Principal:
     """The authenticated caller, as proven by the access token."""
 

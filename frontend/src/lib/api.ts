@@ -85,12 +85,12 @@ async function signedIn(response: Response): Promise<Session> {
   return session;
 }
 
-export async function login(username: string, password: string): Promise<Session> {
+export async function login(username: string, password: string, code?: string): Promise<Session> {
   return signedIn(
     await call("/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, code }),
     }),
   );
 }
@@ -163,6 +163,7 @@ export async function post<T>(path: string, body: unknown, method: "POST" | "PAT
     headers: isForm ? undefined : { "Content-Type": "application/json" },
     body: isForm ? body : JSON.stringify(body),
   });
+  if (response.status === 204) return undefined as T; // done, with nothing to say
   return read<T>(response);
 }
 

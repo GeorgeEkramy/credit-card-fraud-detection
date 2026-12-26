@@ -1,12 +1,16 @@
 """Password hashing (Argon2id) and tokens (short-lived JWT + opaque refresh token)."""
 
+import base64
 import hashlib
+import hmac
 import secrets
+import time
 from datetime import UTC, datetime, timedelta
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error, InvalidHashError
+from cryptography.fernet import Fernet, InvalidToken
 
 from ..domain.entities import Principal, Role, User
 from .errors import AuthenticationError
@@ -86,3 +90,45 @@ def recovery_digest(code: str) -> str:
 def token_digest(token: str) -> str:
     """Refresh tokens are stored hashed: a database leak does not leak sessions."""
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+_STEP_SECONDS = 30
+
+
+def new_totp_secret() -> str:
+    """160 random bits, in the base32 that authenticator apps read."""
+    return base64.b32encode(secrets.token_bytes(20)).decode()
+
+
+def totp(secret: str, step: int) -> str:
+    """RFC 6238: the six digits an authenticator app shows during one 30-second step."""
+    digest = hmac.new(base64.b32decode(secret), step.to_bytes(8, "big"), hashlib.sha1).digest()
+    start = digest[-1] & 0x0F
+    return f"{(int.from_bytes(digest[start : start + 4], 'big') & 0x7FFFFFFF) % 1_000_000:06d}"
+
+
+def totp_step(secret: str, code: str, after: int) -> int | None:
+    """The step a code belongs to: now or a neighbour, since clocks drift, and never one already used."""
+    now = int(time.time()) // _STEP_SECONDS
+    for step in (now - 1, now, now + 1):
+        if step > after and hmac.compare_digest(totp(secret, step).encode(), code.encode()):
+            return step
+    return None
+
+
+class SecretBox:
+    """For secrets that must be read again, such as an authenticator's: encrypted, not hashed."""
+
+    def __init__(self, key: str):
+        derived = hashlib.sha256(f"second-factor:{key}".encode()).digest()
+        self._fernet = Fernet(base64.urlsafe_b64encode(derived))
+
+    def seal(self, text: str) -> str:
+        return self._fernet.encrypt(text.encode()).decode()
+
+    def open(self, sealed: str) -> str | None:
+        """None if it was sealed with another key."""
+        try:
+            return self._fernet.decrypt(sealed.encode()).decode()
+        except InvalidToken:
+            return None

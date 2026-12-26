@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     limit_predict: str = "120/minute"
     limit_batch: str = "10/minute"
     limit_signup: str = "5/hour"
+    limit_second_factor: str = "20/day"  # tries at a six-digit code, per account
     max_body_bytes: int = 2_000_000
     max_batch_size: int = Field(1000, ge=1, le=10_000)
 

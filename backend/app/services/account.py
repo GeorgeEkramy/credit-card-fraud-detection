@@ -5,8 +5,16 @@ import hmac
 from ..core.errors import AuthenticationError, ConflictError, InvalidInputError, PermissionDeniedError
 from ..core.security import new_recovery_code, recovery_digest
 from ..domain.entities import DEMO_USERNAME, AuditEvent, Principal, Role, User
-from ..domain.ports import AccountStore, AuditLog, PasswordHasher, RefreshTokenStore, UserRepository
+from ..domain.ports import (
+    AccountStore,
+    AuditLog,
+    PasswordHasher,
+    RefreshTokenStore,
+    SecondFactorStore,
+    UserRepository,
+)
 from .auth import AuthService, Session
+from .second_factor import SecondFactorService
 
 
 class AccountService:
@@ -18,10 +26,13 @@ class AccountService:
         hasher: PasswordHasher,
         auth: AuthService,
         audit: AuditLog,
+        second: SecondFactorService,
+        factors: SecondFactorStore,
         reserved: set[str],
     ):
         self._users, self._accounts, self._refresh = users, accounts, refresh_tokens
         self._hasher, self._auth, self._audit = hasher, auth, audit
+        self._second, self._factors = second, factors
         self._reserved = {name.lower() for name in reserved | {DEMO_USERNAME}}
 
     def register(self, username: str, password: str, ip: str) -> tuple[Session, str]:
@@ -42,6 +53,7 @@ class AccountService:
             self._audit.record(AuditEvent(username, "reset_failed", ip=ip))
             raise AuthenticationError("The username or recovery code is not correct.")
         self._set_password(user, new_password)
+        self._factors.remove(user.id)  # the way back in for someone who has lost their phone
         self._audit.record(AuditEvent(user.username, "password_reset", ip=ip))
         return self._auth.open_session(user), self._issue_code(user)
 
@@ -55,6 +67,15 @@ class AccountService:
         user = self._proven(caller, password)
         self._audit.record(AuditEvent(user.username, "recovery_code_replaced"))
         return self._issue_code(user)
+
+    def start_two_step(self, caller: Principal, password: str) -> tuple[str, str]:
+        return self._second.start(self._proven(caller, password))
+
+    def confirm_two_step(self, caller: Principal, code: str) -> None:
+        self._second.confirm(self._users.get(caller.id), code)
+
+    def stop_two_step(self, caller: Principal, password: str, code: str) -> None:
+        self._second.turn_off(self._proven(caller, password), code)
 
     def delete(self, caller: Principal, password: str, ip: str) -> None:
         user = self._proven(caller, password)

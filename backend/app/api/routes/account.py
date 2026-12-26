@@ -2,18 +2,23 @@
 
 from typing import Annotated
 
+import segno
 from fastapi import APIRouter, Depends, Request, Response
 
 from ...core.errors import PermissionDeniedError
 from ...services.account import AccountService
-from ..deps import User, account_service, client_ip, enforce_limit, ip_limit
+from ..deps import Second, User, account_service, client_ip, enforce_limit, ip_limit
 from ..schemas import (
+    CodeConfirm,
+    PasswordAndCode,
     PasswordChange,
     PasswordConfirm,
     RecoveryCodeResponse,
     RegisterRequest,
     ResetRequest,
     SessionResponse,
+    TwoStepSetup,
+    TwoStepStatus,
 )
 from .auth import COOKIE, COOKIE_PATH, csrf_guard, respond
 
@@ -60,3 +65,25 @@ def delete_account(
 ) -> None:
     accounts.delete(user, body.password, client_ip(request))
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
+
+
+@router.get("/two-step")
+def two_step(user: User, second: Second) -> TwoStepStatus:
+    return TwoStepStatus(enabled=second.enabled(user.id))
+
+
+@router.post("/two-step/start", dependencies=[ip_limit("limit_login")])
+def start_two_step(body: PasswordConfirm, user: User, accounts: Accounts) -> TwoStepSetup:
+    secret, uri = accounts.start_two_step(user, body.password)
+    picture = segno.make(uri, error="m").svg_data_uri(scale=5, dark="#000", light="#fff")
+    return TwoStepSetup(secret=secret, uri=uri, qr=picture)
+
+
+@router.post("/two-step/confirm", status_code=204, dependencies=[ip_limit("limit_login")])
+def confirm_two_step(body: CodeConfirm, user: User, accounts: Accounts) -> None:
+    accounts.confirm_two_step(user, body.code)
+
+
+@router.post("/two-step/off", status_code=204, dependencies=[ip_limit("limit_login")])
+def stop_two_step(body: PasswordAndCode, user: User, accounts: Accounts) -> None:
+    accounts.stop_two_step(user, body.password, body.code)

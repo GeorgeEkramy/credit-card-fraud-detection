@@ -14,6 +14,7 @@ from ..domain.entities import (
     Page,
     Prediction,
     Role,
+    SecondFactor,
     User,
     Verdict,
 )
@@ -26,6 +27,7 @@ from .db import (
     PredictionRow,
     RecoveryRow,
     RefreshTokenRow,
+    SecondFactorRow,
     UserRow,
 )
 
@@ -87,9 +89,43 @@ class SqlAccountStore:
             delete(GuardRow).where(GuardRow.created_by == user.username),
             delete(RefreshTokenRow).where(RefreshTokenRow.user_id == user.id),
             delete(RecoveryRow).where(RecoveryRow.user_id == user.id),
+            delete(SecondFactorRow).where(SecondFactorRow.user_id == user.id),
             delete(UserRow).where(UserRow.id == user.id),
         ):
             self._session.execute(statement)
+        self._session.commit()
+
+
+class SqlSecondFactorStore:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def get(self, user_id):
+        row = self._session.get(SecondFactorRow, user_id)
+        return SecondFactor(row.sealed_secret, row.confirmed, row.last_step) if row else None
+
+    def put(self, user_id, factor):
+        self._session.merge(
+            SecondFactorRow(
+                user_id=user_id,
+                sealed_secret=factor.sealed_secret,
+                confirmed=factor.confirmed,
+                last_step=factor.last_step,
+            )
+        )
+        self._session.commit()
+
+    def use(self, user_id, step):
+        # one statement, so that the same code sent twice at once is accepted only once
+        change = update(SecondFactorRow).where(
+            SecondFactorRow.user_id == user_id, SecondFactorRow.last_step < step
+        )
+        used = self._session.execute(change.values(last_step=step, confirmed=True)).rowcount == 1
+        self._session.commit()
+        return used
+
+    def remove(self, user_id):
+        self._session.execute(delete(SecondFactorRow).where(SecondFactorRow.user_id == user_id))
         self._session.commit()
 
 

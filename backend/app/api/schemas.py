@@ -28,9 +28,13 @@ Password = Annotated[str, StringConstraints(min_length=12, max_length=128)]
 Reference = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9 _.\-]{0,64}$")]
 
 
+Code = Annotated[str, StringConstraints(pattern=r"^\d{6}$")]  # from an authenticator app
+
+
 class LoginRequest(Strict):
     username: Username
     password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+    code: Code | None = None
 
 
 OldPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
@@ -54,6 +58,25 @@ class PasswordChange(Strict):
 
 class PasswordConfirm(Strict):
     password: OldPassword
+
+
+class CodeConfirm(Strict):
+    code: Code
+
+
+class PasswordAndCode(Strict):
+    password: OldPassword
+    code: Code
+
+
+class TwoStepStatus(BaseModel):
+    enabled: bool
+
+
+class TwoStepSetup(BaseModel):
+    secret: str  # to type into the app when its camera cannot be used
+    uri: str
+    qr: str  # the same address as a picture, in a data: URL
 
 
 class RecoveryCodeResponse(BaseModel):

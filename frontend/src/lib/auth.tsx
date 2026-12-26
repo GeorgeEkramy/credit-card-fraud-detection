@@ -11,7 +11,7 @@ interface Auth {
   restoring: boolean;
   /** Why the person is looking at the sign-in page, if not by choice. */
   notice: AppError | null;
-  signIn: (username: string, password: string) => Promise<void>;
+  signIn: (username: string, password: string, code?: string) => Promise<void>;
   signInDemo: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Show the app as this person: used after they have saved their recovery code. */
@@ -58,8 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       restoring,
       notice,
-      signIn: async (username, password) => {
-        setSession(await api.login(username, password));
+      signIn: async (username, password, code) => {
+        setSession(await api.login(username, password, code));
         setNotice(null);
       },
       signInDemo: async () => {

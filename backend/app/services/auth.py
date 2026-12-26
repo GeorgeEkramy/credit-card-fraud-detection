@@ -7,6 +7,7 @@ from ..core.errors import AuthenticationError, ConflictError, NotFoundError
 from ..core.security import TokenService, new_refresh_token, token_digest
 from ..domain.entities import DEMO_USERNAME, AuditEvent, Role, User
 from ..domain.ports import AuditLog, PasswordHasher, RefreshTokenStore, UserRepository
+from .second_factor import SecondFactorService
 
 
 @dataclass(frozen=True)
@@ -24,18 +25,20 @@ class AuthService:
         hasher: PasswordHasher,
         tokens: TokenService,
         audit: AuditLog,
+        second: SecondFactorService,
         refresh_days: int,
     ):
         self._users, self._refresh, self._hasher = users, refresh_tokens, hasher
-        self._tokens, self._audit = tokens, audit
+        self._tokens, self._audit, self._second = tokens, audit, second
         self._refresh_lifetime = timedelta(days=refresh_days)
 
-    def login(self, username: str, password: str, ip: str) -> Session:
+    def login(self, username: str, password: str, ip: str, code: str | None = None) -> Session:
         user = self._users.get_by_username(username)
         valid = self._hasher.verify(user.password_hash if user else None, password)
         if not (valid and user and user.active):
             self._audit.record(AuditEvent(username, "login_failed", ip=ip))
             raise AuthenticationError("The username or password is not correct.")
+        self._second.check(user, code, ip)
         self._audit.record(AuditEvent(username, "login", ip=ip))
         return self.open_session(user)
 

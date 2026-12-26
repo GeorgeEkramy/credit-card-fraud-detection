@@ -3,9 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation } from "react-router";
 import * as api from "../lib/api";
+import { AppError } from "../lib/errors";
 import { useAuth } from "../lib/auth";
 import type { Session } from "../lib/types";
 import { RecoveryCode } from "../components/RecoveryCode";
+import { CodeField } from "../components/TwoStep";
 import { Button, ErrorNote, Field, PasswordField } from "../components/ui";
 import { msg, t } from "../i18n";
 
@@ -28,6 +30,7 @@ export default function Login({ start = "login" }: { start?: Mode }) {
   const [mode, setMode] = useState<Mode>(start);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false); // the password was right, and the account has two-step sign-in
   const [made, setMade] = useState<Session | null>(null); // signed up or reset: the code is shown first
 
   async function attempt(action: () => Promise<void>) {
@@ -45,15 +48,24 @@ export default function Login({ start = "login" }: { start?: Mode }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const [username, password, code] = ["username", "password", "code"].map((name) => String(form.get(name) ?? ""));
+    const [username, password, code, otp] = ["username", "password", "code", "otp"].map((name) => String(form.get(name) ?? ""));
     void attempt(async () => {
-      if (mode === "login") await signIn(username!, password!);
-      else setMade(mode === "register" ? await api.register(username!, password!) : await api.resetPassword(username!, code!, password!));
+      if (mode !== "login") {
+        setMade(mode === "register" ? await api.register(username!, password!) : await api.resetPassword(username!, code!, password!));
+        return;
+      }
+      try {
+        await signIn(username!, password!, otp || undefined);
+      } catch (problem) {
+        if (!(problem instanceof AppError && problem.values.needs === "code")) throw problem;
+        setNeedsCode(true); // not a failure: show the box and wait
+      }
     });
   }
 
   function change(next: Mode) {
     setError(null);
+    setNeedsCode(false);
     setMode(next);
   }
 
@@ -97,6 +109,7 @@ export default function Login({ start = "login" }: { start?: Mode }) {
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 {...(mode !== "login" ? { minLength: 12, hint: t("At least 12 characters") } : {})}
               />
+              {needsCode && mode === "login" && <CodeField focus hint={t("Enter the code your authenticator app shows.")} />}
               {(error ?? notice) !== null && <ErrorNote error={error ?? notice} />}
               <Button type="submit" variant={options.data?.demo && mode !== "reset" ? "secondary" : "primary"} busy={busy} className="w-full">
                 {mode === "login" ? t("Sign in") : mode === "register" ? t("Create account") : t("Set new password")}

@@ -433,6 +433,7 @@ With `FRAUD_SIGNUP=true` anyone can create an account. No email address is asked
 |---|---|
 | Sign up | Username and a password of at least 12 characters; 5 new accounts per address per hour |
 | Forgotten password | A recovery code, shown once at sign-up, sets a new one. It works once and a new code replaces it |
+| Two-step sign-in | Optional code from an authenticator app (TOTP, RFC 6238), set up by scanning a picture. Each code works once, 20 tries a day, the secret is encrypted at rest. The recovery code turns it off if the phone is lost |
 | Privacy | Transactions, cards and reviews are visible only to their account (and the administrator). Another account asking for them gets "not found" |
 | Account page | Change the password (signs out other devices), make a new recovery code, delete the account and its records |
 | Demo | A shared account that cannot be changed or deleted, and never sees other people's names |
@@ -446,7 +447,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FRAUD_JWT_SECRET` | none | Signs tokens; at least 32 characters, required in production |
+| `FRAUD_JWT_SECRET` | none | Signs tokens and encrypts authenticator secrets; at least 32 characters, required in production. Changing it turns two-step codes off until reset |
 | `FRAUD_ADMIN_PASSWORD` | none | Creates the first administrator (12+ characters) |
 | `FRAUD_DATABASE_URL` | local SQLite | PostgreSQL in Compose and the cloud |
 | `FRAUD_RATE_LIMIT_STORAGE` | `memory://` | Redis URL, so limits hold across replicas |
@@ -459,7 +460,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 
 ## Security
 
-Defences are written against the OWASP Top 10, tested, and scanned on every pull request: parameterised queries
+Passwords are hashed with Argon2id and accounts can add a second step. Defences are written against the OWASP Top 10, tested, and scanned on every pull request: parameterised queries
 only, typed and bounded input, no HTML rendering of user text, CSV formula neutralising, body and rate limits,
 model files that are never unpickled, and card numbers refused by the real-time guard. See the [threat model](docs/security/threat-model.md), the
 [review checklist](docs/security/code-review-checklist.md) and how to [report a vulnerability](SECURITY.md).

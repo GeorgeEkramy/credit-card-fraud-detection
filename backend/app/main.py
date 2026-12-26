@@ -21,7 +21,7 @@ from .api.routes import account, admin, auth, credit, guard, health, model, pred
 from .core.config import Settings, get_settings
 from .core.errors import AppError, ConflictError, InvalidInputError, UnavailableError
 from .core.logging import configure_logging, request_id
-from .core.security import Argon2Hasher, TokenService
+from .core.security import Argon2Hasher, SecretBox, TokenService
 from .domain.ports import RiskModel, Scorer
 from .infrastructure.db import build_sessions
 from .infrastructure.guard_model import LightGBMRiskModel
@@ -60,6 +60,7 @@ def create_app(
     app.state.settings = settings
     app.state.sessions = build_sessions(settings.database_url)
     app.state.hasher = Argon2Hasher()
+    app.state.secrets = SecretBox(settings.jwt_secret.get_secret_value())
     app.state.tokens = TokenService(settings.jwt_secret.get_secret_value(), settings.access_token_minutes)
     app.state.limiter = build_rate_limiter(settings.rate_limit_storage)
 

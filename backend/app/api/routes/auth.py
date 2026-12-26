@@ -46,7 +46,8 @@ def respond(
 def login(body: LoginRequest, request: Request, response: Response, auth: Auth) -> SessionResponse:
     # Also limit per account, so a distributed guessing attack is slowed too.
     enforce_limit(request, f"login-user:{body.username.lower()}", request.app.state.settings.limit_login)
-    return respond(request, response, auth.login(body.username, body.password, client_ip(request)))
+    session = auth.login(body.username, body.password, client_ip(request), body.code)
+    return respond(request, response, session)
 
 
 @router.get("/options")
