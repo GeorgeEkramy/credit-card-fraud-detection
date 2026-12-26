@@ -237,6 +237,13 @@ they are checked against made-up examples of the frauds banks warn about. Most s
 which rightly gets no scam warning. The model's high scores come from how recognisable business texts are. The
 rules were adjusted by looking at training messages only.
 
+### On your phone
+
+Install the site from the browser menu. The message and statement checks then work with no connection, and on
+Android the **Share** button of your messages app can send a suspicious text straight to the check. The text stays
+on the phone: [`sw.js`](frontend/src/sw.js) passes it on in the part of the address after `#`, which is never sent
+to a server. The same worker keeps only the site's own files, never anything the API answers.
+
 ## Ten languages
 
 The console and the statement page speak English, العربية, 简体中文, हिन्दी, Español, Français, Deutsch, Italiano,
@@ -536,6 +543,7 @@ cd frontend && npm run lint && npm test && npm run build
 - Labels arrive late in real life; the verdicts collected here are not yet fed back into training.
 - Not PCI DSS certified, and not load tested at production scale.
 - The message check reads Arabic and English only, and its warning rules are not measured on real scams.
+- iPhones do not let a web app receive shared text; paste it instead.
 
 ## Data and licence
 

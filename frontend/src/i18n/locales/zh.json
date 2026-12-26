@@ -651,5 +651,6 @@
  "Call your bank on the number printed on your card, not a number from the message.": "请拨打银行卡背面印的号码联系银行，不要拨打消息里的号码。",
  "Block the card or wallet, and change the password and PIN.": "冻结银行卡或钱包，并修改密码和 PIN 码。",
  "Keep the message and note the time: the bank and the police will ask.": "保留这条消息并记下时间：银行和警方会询问。",
- "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "警示来自固定规则。另有一个从 {count} 条真实消息中学习的模型，用来区分企业消息和个人消息；在预留的消息上，它把 {english} 的英文个人消息和 {egypt} 的埃及个人消息误判了。两者都无法知道消息究竟是谁发的。"
+ "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "警示来自固定规则。另有一个从 {count} 条真实消息中学习的模型，用来区分企业消息和个人消息；在预留的消息上，它把 {english} 的英文个人消息和 {egypt} 的埃及个人消息误判了。两者都无法知道消息究竟是谁发的。",
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "在安卓手机上，从浏览器菜单安装本网站。之后即可把可疑消息直接分享给它。"
 }

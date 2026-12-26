@@ -19,4 +19,11 @@ export default tseslint.config(
       "no-implied-eval": "error",
     },
   },
+  // the service worker runs outside the page, with its own globals
+  {
+    files: ["src/sw.js"],
+    languageOptions: {
+      globals: Object.fromEntries(["self", "caches", "location", "fetch", "URL", "Response", "__FILES__"].map((name) => [name, "readonly"])),
+    },
+  },
 );

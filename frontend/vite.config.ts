@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
 // The statement page promises that nothing is uploaded; this makes the browser hold it to that.
@@ -16,8 +17,21 @@ const noUploads: Plugin = {
       : [],
 };
 
+// The service worker keeps a copy of every built file, so it needs their names.
+const offline: Plugin = {
+  name: "service-worker",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    const fixed = ["/", "/check.html", "/theme.js", "/favicon.svg", "/icon-192.png", "/manifest.json"];
+    const built = Object.keys(bundle).filter((name) => name.startsWith("assets/"));
+    const files = JSON.stringify([...fixed, ...built.map((name) => `/${name}`)]);
+    const source = readFileSync(new URL("src/sw.js", import.meta.url), "utf8").replace("__FILES__", files);
+    this.emitFile({ type: "asset", fileName: "sw.js", source });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), noUploads],
+  plugins: [react(), tailwindcss(), noUploads, offline],
   build: {
     modulePreload: { polyfill: false }, // the polyfill fetches, which the policy above forbids
     rolldownOptions: { input: ["index.html", "check.html"] },

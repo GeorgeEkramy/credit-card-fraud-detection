@@ -1,6 +1,6 @@
 /** "Is this message a scam?": paste it, and it is judged inside the browser tab. */
 import { Lock, MessageSquareWarning } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Badge, Button, Card } from "../components/ui";
 import { msg, t } from "../i18n";
 import { percent, whole } from "../lib/format";
@@ -38,11 +38,20 @@ const EXAMPLES = [
   "Hi mum, my phone broke. Please send money to this number urgently.",
 ];
 
+/** A message shared to the installed app arrives after the # of the address. */
+const sharedText = () => new URLSearchParams(window.location.hash.slice(1)).get("text")?.trim().slice(0, MAX_LENGTH) ?? "";
+
 export default function MessageCheck() {
-  const [text, setText] = useState("");
-  const [asked, setAsked] = useState("");
+  const [shared] = useState(sharedText);
+  const [text, setText] = useState(shared);
+  const [asked, setAsked] = useState(shared);
   const [example, setExample] = useState(0);
   const result = asked ? judge(model, asked) : null;
+
+  // once read, the message does not stay in the address bar or the history
+  useEffect(() => {
+    if (shared) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [shared]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -132,6 +141,10 @@ export default function MessageCheck() {
           <li>{t("Keep the message and note the time: the bank and the police will ask.")}</li>
         </ol>
       </Card>
+
+      <p className="text-sm text-ink-soft">
+        {t("On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.")}
+      </p>
 
       <p className="text-xs text-ink-soft">
         {t(
