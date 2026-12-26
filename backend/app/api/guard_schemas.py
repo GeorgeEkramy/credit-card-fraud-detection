@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, AwareDatetime, Field, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from fraud_ml import countries
 from fraud_ml.guard_features import CATEGORIES
@@ -24,13 +25,13 @@ def _not_a_card_number(value: str) -> str:
     """Card numbers must never reach this service (PCI DSS): callers send a token or a hash."""
     digits = value.replace("-", "").replace("_", "")
     if digits.isdigit() and 12 <= len(digits) <= 19 and _luhn(digits):
-        raise ValueError("looks like a card number: send a token or a hash instead")
+        raise PydanticCustomError("card_number", "looks like a card number: send a token or a hash instead")
     return value
 
 
 def _not_in_the_future(value: datetime) -> datetime:
     if value > datetime.now(UTC) + _CLOCK_SKEW:
-        raise ValueError("is in the future")
+        raise PydanticCustomError("future_time", "is in the future")
     return value
 
 
@@ -41,13 +42,13 @@ CardId = Annotated[
 
 def _currency(value: str) -> str:
     if value and value not in countries.table()["rates"]:
-        raise ValueError("unknown currency (use an ISO 4217 code such as EGP)")
+        raise PydanticCustomError("unknown_currency", "unknown currency (use an ISO 4217 code such as EGP)")
     return value
 
 
 def _country(value: str) -> str:
     if value not in countries.table()["countries"]:
-        raise ValueError("unknown country (use an ISO 3166 code such as EG)")
+        raise PydanticCustomError("unknown_country", "unknown country (use an ISO 3166 code such as EG)")
     return value
 
 

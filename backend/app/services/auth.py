@@ -35,7 +35,7 @@ class AuthService:
         valid = self._hasher.verify(user.password_hash if user else None, password)
         if not (valid and user and user.active):
             self._audit.record(AuditEvent(username, "login_failed", ip=ip))
-            raise AuthenticationError("Incorrect username or password")
+            raise AuthenticationError("The username or password is not correct.")
         self._audit.record(AuditEvent(username, "login", ip=ip))
         return self._open_session(user)
 
@@ -44,11 +44,11 @@ class AuthService:
         user_id, reused = self._refresh.consume(token_digest(refresh_token))
         user = self._users.get(user_id) if user_id is not None else None
         if not user or not user.active:
-            raise AuthenticationError("Session expired")
+            raise AuthenticationError("Your session has ended. Please sign in again.")
         if reused:
             self._refresh.revoke_all(user.id)
             self._audit.record(AuditEvent(user.username, "refresh_token_reuse", ip=ip))
-            raise AuthenticationError("Session expired")
+            raise AuthenticationError("Your session has ended. Please sign in again.")
         return self._open_session(user)
 
     def logout(self, refresh_token: str) -> None:
@@ -56,7 +56,7 @@ class AuthService:
 
     def create_user(self, username: str, password: str, role: Role, actor: str) -> User:
         if self._users.get_by_username(username):
-            raise ConflictError("Username is taken")
+            raise ConflictError("That username is already taken. Choose another one.")
         user = self._users.add(username, self._hasher.hash(password), role)
         self._audit.record(AuditEvent(actor, "user_created", f"{username} ({role})"))
         return user

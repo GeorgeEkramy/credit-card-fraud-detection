@@ -9,6 +9,7 @@ from prometheus_client import Counter, Histogram
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
+from .core.errors import AppError
 from .core.logging import request_id
 
 logger = logging.getLogger("app.access")
@@ -81,7 +82,9 @@ class BodyLimitMiddleware:
         await self.app(scope, replay, send)
 
     async def _reject(self, scope, receive, send):
-        await JSONResponse({"detail": "Request body too large"}, 413)(scope, receive, send)
+        error = AppError("The file is too large. Choose a smaller one.")
+        body = {"detail": error.detail, "message": error.message}
+        await JSONResponse(body, 413)(scope, receive, send)
 
 
 class ObservabilityMiddleware:

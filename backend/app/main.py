@@ -9,13 +9,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from prometheus_client import generate_latest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
+from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import bootstrap
+from .api.messages import explain
 from .api.routes import admin, auth, guard, health, model, predictions
 from .core.config import Settings, get_settings
-from .core.errors import AppError
+from .core.errors import AppError, ConflictError, InvalidInputError, UnavailableError
 from .core.logging import configure_logging, request_id
 from .core.security import Argon2Hasher, TokenService
 from .domain.ports import RiskModel, Scorer
@@ -81,25 +83,47 @@ def create_app(
     return app
 
 
+def _answer(error: AppError, **extra: object) -> JSONResponse:
+    body = {"detail": error.detail, "message": error.message, "values": error.values, **extra}
+    return JSONResponse(body, error.status, error.headers)
+
+
 def _add_error_handlers(app: FastAPI) -> None:
+    """Every failure leaves as a sentence a person can act on. What went wrong inside goes to the log."""
+
     @app.exception_handler(AppError)
     async def app_error(_: Request, error: AppError):
-        return JSONResponse({"detail": error.detail}, error.status, error.headers)
+        return _answer(error)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, error: RequestValidationError):
         # Never echo the submitted values: they may hold passwords or script payloads.
-        problems = [
-            {"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]}
-            for e in error.errors()[:10]
-        ]
-        return JSONResponse({"detail": "Invalid input", "errors": problems}, 422)
+        return _answer(InvalidInputError(), errors=[explain(e) for e in error.errors()[:10]])
+
+    @app.exception_handler(HTTPException)
+    async def not_served(_: Request, error: HTTPException):
+        unknown = AppError("This function is not available. Reload the page to get the latest version.")
+        unknown.status, unknown.headers = error.status_code, error.headers
+        return _answer(unknown)
 
     @app.exception_handler(IntegrityError)
     async def conflict(_: Request, error: IntegrityError):
-        return JSONResponse({"detail": "Already exists"}, 409)
+        return _answer(ConflictError())
+
+    @app.exception_handler(OperationalError)
+    async def database_down(_: Request, error: OperationalError):
+        logger.error("database unavailable", exc_info=error)
+        return _answer(
+            UnavailableError("The database cannot be reached right now. Please try again in a minute.")
+        )
 
     @app.exception_handler(Exception)
     async def unexpected(_: Request, error: Exception):
         logger.error("unhandled error", exc_info=error)
-        return JSONResponse({"detail": "Internal server error", "request_id": request_id.get()}, 500)
+        failure = AppError(
+            "Something went wrong on our side. Please try again. If it keeps happening, "
+            "give your administrator this code: {reference}",
+            reference=request_id.get(),
+        )
+        failure.status = 500
+        return _answer(failure, request_id=request_id.get())

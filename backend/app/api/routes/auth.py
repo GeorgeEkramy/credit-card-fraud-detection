@@ -17,7 +17,7 @@ COOKIE, COOKIE_PATH = "refresh_token", "/api/v1/auth"
 def _csrf_guard(x_requested_with: Annotated[str | None, Header()] = None) -> None:
     """A cross-site page cannot add this header without a CORS preflight, which is refused."""
     if x_requested_with != "fraud-console":
-        raise PermissionDeniedError("Missing X-Requested-With header")
+        raise PermissionDeniedError("This request did not come from the app, so it was refused.")
 
 
 def _respond(request: Request, response: Response, session: Session) -> SessionResponse:
@@ -54,7 +54,7 @@ def refresh(
     refresh_token: Annotated[str | None, Cookie()] = None,
 ) -> SessionResponse:
     if not refresh_token:
-        raise AuthenticationError("No session")
+        raise AuthenticationError("Your session has ended. Please sign in again.")
     return _respond(request, response, auth.refresh(refresh_token, client_ip(request)))
 
 
