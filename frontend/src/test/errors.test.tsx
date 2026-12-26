@@ -56,6 +56,6 @@ describe("failures are told in plain words", () => {
     render(<CheckPage />);
     const excel = new File(["PK\u0003\u0004binary"], "statement.csv", { type: "text/csv" });
     await userEvent.upload(screen.getByLabelText(/choose your statement file/i), excel);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Excel or PDF");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Excel file");
   });
 });

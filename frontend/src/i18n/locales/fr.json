@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "Chargez un relevé de votre banque ou de votre carte. Les paiements inhabituels, les doubles débits et les hausses de prix sont listés avec leur raison.",
  "Your file is read inside this browser tab and is never uploaded.": "Votre fichier est lu dans cet onglet et n'est jamais envoyé.",
  "Choose your statement file or drop it here": "Choisissez votre relevé ou déposez-le ici",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "Un fichier CSV (valeurs séparées par des virgules) avec une date, un libellé et un montant. Trois mois ou plus donnent le meilleur résultat.",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "Sur le site ou l'application de votre banque, cherchez « Télécharger » ou « Exporter » et choisissez CSV.",
  "example statement": "relevé d'exemple",
  "Try an example": "Essayer un exemple",
  "Payments checked": "Paiements vérifiés",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "Bloquez la carte ou le portefeuille, et changez le mot de passe et le code PIN.",
  "Keep the message and note the time: the bank and the police will ask.": "Gardez le message et notez l’heure : la banque et la police vous les demanderont.",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "Les alertes sont des règles fixes. À part, un modèle entraîné sur {count} vrais messages distingue les messages d’entreprises des messages personnels ; sur des messages mis de côté, il a signalé à tort {english} des messages personnels anglais et {egypt} des égyptiens. Ni l’un ni l’autre ne peut savoir qui a réellement envoyé un message.",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "Sur un téléphone Android, installez ce site depuis le menu du navigateur. Vous pourrez ensuite lui partager directement un message suspect."
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "Sur un téléphone Android, installez ce site depuis le menu du navigateur. Vous pourrez ensuite lui partager directement un message suspect.",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "Ceci ressemble à un fichier Excel. Enregistrez-le d’abord en CSV ou PDF, puis choisissez ce fichier.",
+ "The PDF reader could not be loaded. Check your connection and try again.": "Le lecteur PDF n’a pas pu être chargé. Vérifiez votre connexion et réessayez.",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "Ce PDF ne contient que des images de pages : il n’y a aucun texte à lire. Téléchargez le relevé depuis le site ou l’application de votre banque.",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "Aucune liste d’opérations n’a été trouvée dans ce PDF. Exportez plutôt votre relevé en CSV.",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "Un relevé PDF ou un fichier CSV avec une date, un libellé et un montant. Trois mois ou plus donnent le meilleur résultat.",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "Sur le site ou l’application de votre banque, cherchez « Télécharger » ou « Exporter » et choisissez CSV ou PDF.",
+ "Reading the PDF…": "Lecture du PDF…",
+ "This PDF is locked": "Ce PDF est verrouillé",
+ "Password of the PDF": "Mot de passe du PDF",
+ "It is used inside this browser tab only.": "Il n’est utilisé que dans cet onglet du navigateur.",
+ "That password did not open the file. Try again.": "Ce mot de passe n’a pas ouvert le fichier. Réessayez."
 }
