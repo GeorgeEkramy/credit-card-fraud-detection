@@ -661,5 +661,6 @@
  "This PDF is locked": "Ce PDF est verrouillé",
  "Password of the PDF": "Mot de passe du PDF",
  "It is used inside this browser tab only.": "Il n’est utilisé que dans cet onglet du navigateur.",
- "That password did not open the file. Try again.": "Ce mot de passe n’a pas ouvert le fichier. Réessayez."
+ "That password did not open the file. Try again.": "Ce mot de passe n’a pas ouvert le fichier. Réessayez.",
+ "Largest single payments": "Plus gros paiements"
 }

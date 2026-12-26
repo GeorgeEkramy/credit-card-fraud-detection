@@ -661,5 +661,6 @@
  "This PDF is locked": "这个 PDF 已加密",
  "Password of the PDF": "PDF 密码",
  "It is used inside this browser tab only.": "仅在此浏览器标签页内使用。",
- "That password did not open the file. Try again.": "该密码无法打开文件，请重试。"
+ "That password did not open the file. Try again.": "该密码无法打开文件，请重试。",
+ "Largest single payments": "单笔金额最大的付款"
 }

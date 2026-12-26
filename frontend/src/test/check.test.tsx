@@ -8,7 +8,7 @@ import data from "../check/model.json";
 import { guessOptions, parseAmount, parseCsv, parseDate, toPayments } from "../check/parse";
 import { forgetStatement } from "../check/kept";
 import { shops } from "../check/saved";
-import { byMerchant, byMonth, recurring } from "../check/totals";
+import { byMerchant, byMonth, largest, recurring } from "../check/totals";
 
 const model = data as unknown as Model;
 
@@ -91,6 +91,9 @@ describe("what a statement adds up to", () => {
   it("adds up by merchant and by month without losing money", () => {
     const payments = example();
     const spent = payments.reduce((sum, p) => sum + p.amount, 0);
+    const top = largest(payments);
+    expect(top).toHaveLength(3);
+    expect(top[0]!.amount).toBe(Math.max(...payments.map((p) => p.amount)));
     expect(byMerchant(payments)).toHaveLength(7); // six shops and everything else
     expect(byMerchant(payments).reduce((sum, t) => sum + t.amount, 0)).toBeCloseTo(spent);
     expect(byMonth(payments).map((t) => t.label)).toEqual(["2026-09", "2026-10", "2026-11"]);

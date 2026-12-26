@@ -39,6 +39,14 @@ export function recurring(payments: Entry[]): Recurring[] {
     .sort((a, b) => b.yearly - a.yearly);
 }
 
+/** The biggest single payments, with their day: one huge charge must be easy to see. */
+export function largest(payments: Entry[], shown = 3): Total[] {
+  return [...payments]
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, shown)
+    .map(({ merchant, day, amount }) => ({ label: `${merchant} (${day})`, amount, count: 1 }));
+}
+
 /** The biggest places the money went; the rest are added together under an empty label. */
 export function byMerchant(payments: Entry[], shown = 6): Total[] {
   const totals = byKey(payments)
