@@ -2,10 +2,25 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.domain.entities import Scored
 from app.main import create_app
+from fraud_ml.features import RAW_COLUMNS
 
 ADMIN_PASSWORD = "correct-horse-battery-staple"
 ANALYST_PASSWORD = "another-long-passphrase"
+
+
+class FakeScorer:
+    """Stands in for the trained model: probability rises with the amount."""
+
+    card = {"threshold": 0.5, "version": "test", "members": [{"name": "fake"}], "drift_reference": {}}
+
+    def score(self, raw):
+        return [Scored(min(float(row[-1]) / 1000, 1.0), [("LogAmount", 1.0)]) for row in raw]
+
+
+def transaction(amount: float = 10.0, **overrides) -> dict:
+    return {column: 0.0 for column in RAW_COLUMNS} | {"Amount": amount} | overrides
 
 
 @pytest.fixture
@@ -23,7 +38,7 @@ def settings(tmp_path):
 
 @pytest.fixture
 def client(settings):
-    with TestClient(create_app(settings)) as test_client:
+    with TestClient(create_app(settings, scorer=FakeScorer())) as test_client:
         yield test_client
 
 
