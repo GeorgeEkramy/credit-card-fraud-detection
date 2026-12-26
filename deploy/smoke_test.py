@@ -56,7 +56,7 @@ auth = {"Authorization": f"Bearer {json.loads(body)['access_token']}"}
 samples = json.loads(request("GET", "/api/v1/model/samples", headers=auth)[2])
 rows = {"transactions": [s["transaction"] for s in samples]}
 status, _, body = request("POST", "/api/v1/predictions/batch", rows, auth)
-check("batch scoring", status == 200 and json.loads(body)["total"] == len(samples))
+check("batch scoring", status == 201 and json.loads(body)["total"] == len(samples))
 check("the model flags known frauds", json.loads(body)["flagged"] > 0)
 
 for _ in range(20):  # spread requests over the replicas
