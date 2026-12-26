@@ -47,7 +47,7 @@ export function Button({ variant = "secondary", busy, children, className, disab
       className={cx(
         "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150",
         "disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-brand text-brand-ink hover:opacity-90",
+        variant === "primary" && "bg-brand text-brand-ink hover:brightness-110",
         variant === "secondary" && "border border-line bg-surface hover:bg-raised",
         variant === "danger" && "border border-danger text-danger hover:bg-raised",
         className,

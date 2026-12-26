@@ -1,5 +1,5 @@
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Field } from "../components/ui";
 
@@ -8,6 +8,10 @@ export default function Login() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
+
+  useEffect(() => {
+    document.title = "Sign in · Sentinel";
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

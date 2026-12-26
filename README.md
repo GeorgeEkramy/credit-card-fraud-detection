@@ -187,6 +187,16 @@ only, typed and bounded input, no HTML rendering of user text, CSV formula neutr
 and model files that are never unpickled. See the [threat model](docs/security/threat-model.md), the
 [review checklist](docs/security/code-review-checklist.md) and how to [report a vulnerability](SECURITY.md).
 
+## Accessibility
+
+Every pull request audits every page in a real browser: [axe](https://github.com/dequelabs/axe-core) rules for WCAG
+2.2 levels A, AA and AAA, no sideways scrolling at 320px, 44px touch targets and a focus outline that is never
+covered, in light and dark ([`a11y_audit.py`](deploy/a11y_audit.py)). Text keeps at least 7:1 contrast. A session
+lasts 7 days, so nobody loses work to a short time-out.
+
+An automated audit cannot prove conformance. The pages have not yet been tested with a screen reader by people who
+rely on one.
+
 ## Performance
 
 | API replicas (1 CPU each) | Requests/s | p95 latency | Failures |

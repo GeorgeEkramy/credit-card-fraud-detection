@@ -95,8 +95,8 @@ export default function CheckPage() {
             )}
           >
             <Upload aria-hidden className="size-8 text-ink-soft" />
-            <span className="font-medium">Choose your statement (CSV) or drop it here</span>
-            <span className="text-sm text-ink-soft">It needs a date, a description and an amount. Three months or more works best.</span>
+            <span className="font-medium">Choose your statement file or drop it here</span>
+            <span className="text-sm text-ink-soft">A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.</span>
             <input
               type="file"
               accept=".csv,.txt,text/csv"
@@ -176,7 +176,10 @@ export default function CheckPage() {
 
             <ul className="space-y-3">
               {report.findings.map((f) => (
-                <li key={f.id} className={cx("rounded-xl border bg-surface p-4", f.urgent && !known.has(f.id) ? "border-danger" : "border-line", known.has(f.id) && "opacity-60")}>
+                <li key={f.id} className={cx(
+                    "rounded-xl border p-4",
+                    known.has(f.id) ? "border-dashed border-line bg-raised" : cx("bg-surface", f.urgent ? "border-danger" : "border-line"),
+                  )}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium break-words">{f.merchant || "No description"}</p>

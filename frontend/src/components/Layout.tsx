@@ -21,6 +21,7 @@ export function Layout() {
 
   // Screen reader and keyboard users should land on the new page, not stay in the menu.
   useEffect(() => {
+    document.title = `${PAGES.find((page) => page.to === pathname)?.label ?? "Console"} · Sentinel`;
     if (first.current) first.current = false;
     else main.current?.focus();
   }, [pathname]);
@@ -29,7 +30,7 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <a href="#main" className="sr-only z-50 rounded bg-brand px-4 py-2 text-brand-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#main" className="sr-only z-50 rounded bg-brand text-brand-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:flex focus:min-h-11 focus:items-center focus:px-4">
         Skip to content
       </a>
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
