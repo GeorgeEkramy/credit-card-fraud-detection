@@ -1,7 +1,7 @@
 /** Small, accessible building blocks shared by every page. */
-import { AlertTriangle, CheckCircle2, Inbox, LoaderCircle, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Inbox, LoaderCircle, Moon, ShieldAlert, Sun } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -168,5 +168,24 @@ export function Bar({ share, color }: { share: number; color: string }) {
     <div className="h-2 w-full rounded-full bg-raised" aria-hidden>
       <div className="h-2 rounded-full" style={{ width: `${Math.max(Math.min(share, 1) * 100, 1)}%`, background: color }} />
     </div>
+  );
+}
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <Button
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="min-w-11 px-0"
+      onClick={() => {
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("theme", next);
+        setTheme(next);
+      }}
+    >
+      {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+    </Button>
   );
 }

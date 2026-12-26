@@ -1,8 +1,8 @@
-import { Activity, FileUp, History, LayoutDashboard, LogOut, Moon, ScanSearch, ShieldCheck, Sun, Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Activity, FileUp, History, LayoutDashboard, LogOut, ScanSearch, ShieldCheck, Users } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../lib/auth";
-import { Button, cx } from "./ui";
+import { Button, cx, ThemeToggle } from "./ui";
 
 const PAGES = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
@@ -12,25 +12,6 @@ const PAGES = [
   { to: "/monitoring", label: "Monitoring", icon: Activity },
   { to: "/admin", label: "Admin", icon: Users, adminOnly: true },
 ];
-
-function ThemeToggle() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
-  const next = theme === "dark" ? "light" : "dark";
-  return (
-    <Button
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      className="min-w-11 px-0"
-      onClick={() => {
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
-        setTheme(next);
-      }}
-    >
-      {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
-    </Button>
-  );
-}
 
 export function Layout() {
   const { session, signOut } = useAuth();
