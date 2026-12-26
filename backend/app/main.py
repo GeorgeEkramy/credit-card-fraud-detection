@@ -52,7 +52,7 @@ def create_app(
 
     app = FastAPI(
         title="Fraud Detection API",
-        version="1.2.0",
+        version="1.3.0",
         lifespan=lifespan,
         docs_url="/docs" if settings.docs_enabled else None,
         openapi_url="/openapi.json" if settings.docs_enabled else None,
