@@ -1,0 +1,162 @@
+"""Audit every page in a real browser: axe rules for WCAG 2.2 A, AA and AAA, plus what axe cannot see
+(reflow at 320px, 44px targets, focus that is visible and not covered).
+
+usage: FRAUD_ADMIN_PASSWORD=... python deploy/a11y_audit.py BASE_URL path/to/axe.min.js [--channel msedge]
+
+An automated audit cannot prove conformance. It does not replace testing with a screen reader by a person.
+"""
+
+import argparse
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+TAGS = ["wcag2a", "wcag2aa", "wcag2aaa", "wcag21a", "wcag21aa", "wcag22aa"]
+SIZES = {"desktop": (1280, 900), "phone": (320, 640)}
+
+AXE = """async (tags) => {
+  const rules = { "color-contrast-enhanced": { enabled: true }, "target-size": { enabled: true } };
+  const found = await axe.run(document, { runOnly: { type: "tag", values: tags }, rules });
+  return found.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}
+      ${(v.nodes[0].any[0]?.message ?? v.help).slice(0, 160)}`);
+}"""
+
+# WCAG 2.5.5: 44 by 44 CSS pixels, except links inside a sentence.
+SMALL_TARGETS = """() => [...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex='0']")]
+  .filter((el) => {
+    const box = (el.closest("label") ?? el).getBoundingClientRect();
+    const hidden = !el.checkVisibility() || box.width <= 1;
+    const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";
+    return !hidden && !inline && (box.width < 43.5 || box.height < 43.5);
+  })
+  .map((el) => {
+    const box = el.getBoundingClientRect();
+    const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("type") || "").trim();
+    return `${el.tagName.toLowerCase()} "${name.slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`;
+  })"""
+
+# WCAG 2.4.7 and 2.4.12: the focused element shows an outline and nothing covers it.
+FOCUS = """() => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const target = el.closest("label") ?? el;
+  const style = getComputedStyle(target);
+  const name = `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`;
+  const problems = [];
+  if (style.outlineStyle === "none" && getComputedStyle(el).outlineStyle === "none") problems.push("no visible focus");
+  const box = target.getBoundingClientRect();
+  const points = [[box.left + 3, box.top + 3], [box.right - 3, box.bottom - 3], [box.left + box.width / 2, box.top + box.height / 2]];
+  const covered = points.some(([x, y]) => {
+    const top = document.elementFromPoint(x, y);
+    return top && !target.contains(top) && !top.contains(target);
+  });
+  if (covered) problems.push("focus is covered");
+  return problems.length ? `${name}: ${problems.join(", ")}` : null;
+}"""
+
+
+class Audit:
+    def __init__(self, axe: str):
+        self.axe = axe
+        self.problems: dict[str, list[str]] = {}  # problem -> where it was seen
+        self.states = 0
+
+    def add(self, problem: str, where: str) -> None:
+        self.problems.setdefault(problem, []).append(where)
+
+    def check(self, page, where: str) -> None:
+        self.states += 1
+        page.get_by_role("heading").first.wait_for()
+        page.wait_for_timeout(800)
+        page.wait_for_function("!document.querySelector('svg.animate-spin')")
+        if not page.evaluate("typeof window.axe === 'object'"):
+            page.add_script_tag(path=self.axe)
+        for violation in page.evaluate(AXE, TAGS):
+            self.add(violation, where)
+        wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        if wide > 0:
+            self.add(f"reflow: the page scrolls sideways by {wide}px", where)
+        for target in page.evaluate(SMALL_TARGETS):
+            self.add(f"target under 44px: {target}", where)
+        if not page.title().strip():
+            self.add("page has no title", where)
+
+    def walk_focus(self, page, where: str, steps: int = 40) -> None:
+        for _ in range(steps):
+            page.keyboard.press("Tab")
+            if problem := page.evaluate(FOCUS):
+                self.add(problem, where)
+
+
+def statement_page(audit: Audit, page, base: str, label: str) -> None:
+    page.goto(f"{base}/check.html")
+    audit.check(page, f"{label} statement")
+    page.get_by_role("button", name="Try an example").click()
+    audit.check(page, f"{label} statement results")
+    page.locator("summary").click()
+    page.get_by_role("button", name="I recognise this").first.click()
+    audit.check(page, f"{label} statement columns")
+    audit.walk_focus(page, f"{label} statement focus")
+
+
+def console(audit: Audit, page, base: str, label: str, password: str) -> None:
+    page.goto(f"{base}/")
+    audit.check(page, f"{label} sign in")
+    page.get_by_label("Username").fill("admin")
+    page.get_by_label("Password", exact=True).fill(password)
+    page.get_by_role("button", name="Sign in").click()
+    page.get_by_role("heading", name="Overview").wait_for()
+    audit.check(page, f"{label} overview")
+    audit.walk_focus(page, f"{label} overview focus")
+
+    for name in ["Score", "Batch", "History", "Monitoring", "Admin"]:
+        page.get_by_role("link", name=name).click()
+        page.get_by_role("heading", level=1).wait_for()
+        audit.check(page, f"{label} {name.lower()}")
+        if name == "Score":
+            page.get_by_role("button", name="Fraud example").click()
+            page.get_by_role("button", name="Score transaction").click()
+            page.get_by_role("meter").wait_for()
+            audit.check(page, f"{label} score result")
+            audit.walk_focus(page, f"{label} score focus")
+        if name == "History" and page.get_by_role("button", name="Open transaction").count():
+            page.get_by_role("button", name="Open transaction").first.click()
+            page.get_by_role("dialog").wait_for()
+            audit.check(page, f"{label} transaction detail")
+            page.keyboard.press("Escape")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("base")
+    parser.add_argument("axe")
+    parser.add_argument("--channel", help="use an installed browser, for example msedge")
+    args = parser.parse_args()
+    base = args.base.rstrip("/")
+    audit = Audit(args.axe)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel=args.channel)
+        for scheme in ("light", "dark"):
+            for size, (width, height) in SIZES.items():
+                # The site's policy blocks injected scripts, so it is bypassed to load the audit tool.
+                context = browser.new_context(
+                    viewport={"width": width, "height": height},
+                    color_scheme=scheme,
+                    reduced_motion="reduce",
+                    bypass_csp=True,
+                )
+                page = context.new_page()
+                statement_page(audit, page, base, f"{scheme}/{size}")
+                console(audit, page, base, f"{scheme}/{size}", os.environ["FRAUD_ADMIN_PASSWORD"])
+                context.close()
+        browser.close()
+
+    for problem, seen in sorted(audit.problems.items()):
+        print(f"- {problem}\n      seen in {len(seen)} state(s), e.g. {', '.join(seen[:3])}")
+    print(f"{audit.states} page states audited, {len(audit.problems)} distinct problem(s)")
+    return 1 if audit.problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
