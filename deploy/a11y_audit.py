@@ -18,13 +18,16 @@ SIZES = {"desktop": (1280, 900), "phone": (320, 640)}
 AXE = """async (tags) => {
   const rules = { "color-contrast-enhanced": { enabled: true }, "target-size": { enabled: true } };
   const found = await axe.run(document, { runOnly: { type: "tag", values: tags }, rules });
-  return found.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}
-      ${(v.nodes[0].any[0]?.message ?? v.help).slice(0, 160)}`);
+  return found.violations.map((v) => {
+    const where = v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ");
+    return `${v.id}: ${where}\n      ${(v.nodes[0].any[0]?.message ?? v.help).slice(0, 160)}`;
+  });
 }"""
 
 # WCAG 2.5.5: 44 by 44 CSS pixels, except links inside a sentence.
-SMALL_TARGETS = """() => [...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex='0']")]
-  .filter((el) => {
+SMALL_TARGETS = """() => [
+    ...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex='0']"),
+  ].filter((el) => {
     const box = (el.closest("label") ?? el).getBoundingClientRect();
     const hidden = !el.checkVisibility() || box.width <= 1;
     const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";
@@ -33,7 +36,8 @@ SMALL_TARGETS = """() => [...document.querySelectorAll("a[href], button, input, 
   .map((el) => {
     const box = el.getBoundingClientRect();
     const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("type") || "").trim();
-    return `${el.tagName.toLowerCase()} "${name.slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`;
+    const size = `${Math.round(box.width)}x${Math.round(box.height)}`;
+    return `${el.tagName.toLowerCase()} "${name.slice(0, 30)}" ${size}`;
   })"""
 
 # WCAG 2.4.7 and 2.4.12: the focused element shows an outline and nothing covers it.
@@ -42,11 +46,14 @@ FOCUS = """() => {
   if (!el || el === document.body) return null;
   const target = el.closest("label") ?? el;
   const style = getComputedStyle(target);
-  const name = `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`;
+  const text = (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30);
+  const name = `${el.tagName.toLowerCase()} "${text}"`;
   const problems = [];
-  if (style.outlineStyle === "none" && getComputedStyle(el).outlineStyle === "none") problems.push("no visible focus");
+  const outlines = [style.outlineStyle, getComputedStyle(el).outlineStyle];
+  if (outlines.every((outline) => outline === "none")) problems.push("no visible focus");
   const box = target.getBoundingClientRect();
-  const points = [[box.left + 3, box.top + 3], [box.right - 3, box.bottom - 3], [box.left + box.width / 2, box.top + box.height / 2]];
+  const centre = [box.left + box.width / 2, box.top + box.height / 2];
+  const points = [[box.left + 3, box.top + 3], [box.right - 3, box.bottom - 3], centre];
   const covered = points.some(([x, y]) => {
     const top = document.elementFromPoint(x, y);
     return top && !target.contains(top) && !top.contains(target);
