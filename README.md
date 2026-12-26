@@ -1,9 +1,15 @@
 # Credit Card Fraud Detection
 
-**[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)**, in ten languages. No account is needed to
-[check your own bank statement](https://sentinel-fraud-ebon.vercel.app/statement), which never leaves your browser. **[Sign in](https://sentinel-fraud-ebon.vercel.app/login) → Try the
-demo** to score transactions, watch the real-time guard and review alerts. (The first visit after a quiet spell takes a
-few seconds while the server wakes.)
+**[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)**, in ten languages.
+
+- [Check your own bank statement](https://sentinel-fraud-ebon.vercel.app/statement): no account, and the file never
+  leaves your browser.
+- [Sign in → Try the demo](https://sentinel-fraud-ebon.vercel.app/login) to score transactions, watch the real-time
+  guard and review alerts. Demo visitors share their records.
+- [Create a free account](https://sentinel-fraud-ebon.vercel.app/register) to keep your records to yourself. No email
+  is asked for; a recovery code resets a forgotten password.
+
+The first visit after a quiet spell takes a few seconds while the server wakes.
 
 [![CI](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml)
 [![Security](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml)
