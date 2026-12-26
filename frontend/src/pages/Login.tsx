@@ -1,11 +1,12 @@
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
+import { OfflineBanner } from "../components/feedback";
 import { Button, ErrorNote, Field, LanguagePicker } from "../components/ui";
 import { t } from "../i18n";
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, notice } = useAuth();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
@@ -34,6 +35,7 @@ export default function Login() {
           <ShieldCheck aria-hidden className="size-10 text-brand" />
           <LanguagePicker />
         </div>
+        <OfflineBanner />
         <h1 className="mt-4 text-2xl font-semibold">{t("Sign in to Sentinel")}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t("Fraud detection console for analysts")}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -50,7 +52,7 @@ export default function Login() {
               {reveal ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
             </button>
           </div>
-          {error !== null && <ErrorNote error={error} />}
+          {(error ?? notice) !== null && <ErrorNote error={error ?? notice} />}
           <Button type="submit" variant="primary" busy={busy} className="w-full">
             {t("Sign in")}
           </Button>

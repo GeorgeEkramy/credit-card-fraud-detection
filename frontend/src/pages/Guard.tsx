@@ -9,6 +9,7 @@ import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolic
 import { Contributions } from "../components/Prediction";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Select, Stat, Table } from "../components/ui";
 import { locale, msg, t, useLanguage } from "../i18n";
+import { notify } from "../lib/notify";
 
 const CATEGORY_NAMES: Record<string, string> = {
   entertainment: msg("Entertainment"),
@@ -234,7 +235,10 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
   const preview = useMutation({ mutationFn: () => post<GuardOutcome>("/guard/policy/preview", body()) });
   const save = useMutation({
     mutationFn: () => post<GuardOutcome>("/guard/policy", body(), "PATCH"),
-    onSuccess: (data) => queries.setQueryData(["guard-policy"], data),
+    onSuccess: (data) => {
+      queries.setQueryData(["guard-policy"], data);
+      notify({ message: msg("The costs were saved for everyone.") });
+    },
   });
   const shown = preview.data ?? save.data ?? saved;
   const { outcome } = shown;

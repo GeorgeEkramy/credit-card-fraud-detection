@@ -1,4 +1,5 @@
 /** Translation keyed by the English text: `t("Score a transaction")`. Missing entries fall back to English. */
+import { recall, remember } from "../lib/storage";
 import { useSyncExternalStore } from "react";
 
 export const LANGUAGES = {
@@ -35,14 +36,14 @@ export const locale = () => (language === "en" ? "en-GB" : language === "ar" ? "
 export async function setLanguage(next: Language) {
   words = next === "en" ? {} : (await files[`./locales/${next}.json`]!()).default;
   language = next;
-  localStorage.setItem("language", next);
+  remember("language", next);
   document.documentElement.lang = next;
   document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
   listeners.forEach((notify) => notify());
 }
 
 export function preferredLanguage(): Language {
-  const wanted = [localStorage.getItem("language"), ...navigator.languages].map((tag) => tag?.slice(0, 2));
+  const wanted = [recall("language"), ...navigator.languages].map((tag) => tag?.slice(0, 2));
   return (wanted.find((code) => code && code in LANGUAGES) as Language | undefined) ?? "en";
 }
 

@@ -2,7 +2,10 @@
 import { AlertTriangle, CheckCircle2, Inbox, LoaderCircle, Moon, ShieldAlert, Sun } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useId, useState } from "react";
-import { LANGUAGES, type Language, setLanguage, t, useLanguage } from "../i18n";
+import { LANGUAGES, type Language, msg, setLanguage, t, useLanguage } from "../i18n";
+import { AppError, describe } from "../lib/errors";
+import { notify } from "../lib/notify";
+import { remember } from "../lib/storage";
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -124,11 +127,32 @@ export function Loading({ label = t("Loading") }: { label?: string }) {
 }
 
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { title, message, details } = describe(error);
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger bg-surface p-3 text-sm text-danger">
-      <AlertTriangle aria-hidden className="size-5 shrink-0" />
-      <span className="flex-1">{error instanceof Error ? t(error.message) : t("Something went wrong")}</span>
+    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg border border-danger bg-surface p-3 text-sm">
+      <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-danger">{title}</p>
+        <p className="mt-0.5">{message}</p>
+        {details.length > 0 && (
+          <ul className="mt-1 list-disc ps-5">
+            {details.map((detail) => (
+              <li key={detail}>{detail}</li>
+            ))}
+          </ul>
+        )}
+      </div>
       {onRetry && <Button onClick={onRetry}>{t("Try again")}</Button>}
+    </div>
+  );
+}
+
+/** Not a failure, but something to know before trusting what is on screen. */
+export function Warning({ children }: { children: ReactNode }) {
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-lg border border-warn bg-surface p-3 text-sm">
+      <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-warn" />
+      <p className="flex-1">{children}</p>
     </div>
   );
 }
@@ -179,7 +203,11 @@ export function LanguagePicker({ className }: { className?: string }) {
     <select
       aria-label={t("Language")}
       value={language}
-      onChange={(event) => void setLanguage(event.target.value as Language)}
+      onChange={(event) =>
+        setLanguage(event.target.value as Language).catch(() =>
+          notify({ error: new AppError(msg("That language could not be loaded. Check your connection and try again."), {}, 0) }),
+        )
+      }
       className={cx("min-h-11 rounded-lg border border-line bg-surface px-2 text-base sm:text-sm", className)}
     >
       {Object.entries(LANGUAGES).map(([code, name]) => (
@@ -201,7 +229,7 @@ export function ThemeToggle() {
       className="min-w-11 px-0"
       onClick={() => {
         document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
+        remember("theme", next);
         setTheme(next);
       }}
     >

@@ -3,57 +3,64 @@
  * read it from storage; the refresh token is an HttpOnly cookie.
  */
 import type { Session } from "./types";
-import { msg, t } from "../i18n";
+import { AppError, type Problem, type Values } from "./errors";
+import { msg } from "../i18n";
 
 const BASE = "/api/v1";
 const CSRF_HEADERS = { "X-Requested-With": "fraud-console" };
+const TIMEOUT_MS = 30_000;
 
 let accessToken: string | null = null;
 let refreshing: Promise<Session | null> | null = null;
 let onSignedOut: () => void = () => {};
 
-/** Messages the server sends in English; listed so that they are translated where errors are shown. */
-export const SERVER_MESSAGES = [
-  msg("Incorrect username or password"),
-  msg("Session expired"),
-  msg("Username is taken"),
-  msg("You do not have permission to do this"),
-  msg("Not authenticated"),
-  msg("The real-time model is not installed"),
-  msg("File is not a valid UTF-8 CSV"),
-  msg("CSV has no rows"),
-];
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
 export function setSignOutHandler(handler: () => void) {
   onSignedOut = handler;
 }
 
-async function toError(response: Response): Promise<ApiError> {
-  const body = await response.json().catch(() => ({}));
-  let message: string = body.detail ?? t("Request failed ({status})", { status: response.status });
-  if (body.errors?.length) {
-    message = body.errors.map((e: { field: string; message: string }) => `${e.field}: ${e.message}`).join("; ");
+/** fetch, with failures of the network turned into sentences. */
+async function call(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${BASE}${path}`, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new AppError(msg("The server took too long to answer. Please try again."), {}, 408);
+    }
+    throw new AppError(msg("The server cannot be reached. Check your internet connection and try again."), {}, 0);
   }
-  if (response.status === 429) {
+}
+
+async function read<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new AppError(msg("The answer from the server could not be read. Please try again."), {}, 502);
+  }
+}
+
+async function toError(response: Response): Promise<AppError> {
+  const { status } = response;
+  if (status === 429) {
     const seconds = response.headers.get("Retry-After");
-    message = seconds ? t("Too many requests. Try again in {seconds} seconds.", { seconds }) : t("Too many requests. Try again shortly.");
+    return seconds
+      ? new AppError(msg("Too many requests. Try again in {seconds} seconds."), { seconds }, status)
+      : new AppError(msg("Too many requests. Try again shortly."), {}, status);
   }
-  return new ApiError(message, response.status);
+  // A proxy in front of the server answers with a web page, not with JSON.
+  const body: { message?: string; values?: Values; errors?: Problem[] } | null = await response.json().catch(() => null);
+  if (body?.message) return new AppError(body.message, body.values, status, body.errors);
+  if (status === 413) return new AppError(msg("The file is too large. Choose a smaller one."), {}, status);
+  if (status >= 500) {
+    return new AppError(msg("The server is not available right now. Please try again in a minute."), {}, status);
+  }
+  return new AppError(msg("The request failed (error {status}). Please try again."), { status }, status);
 }
 
 async function requestRefresh(): Promise<Session | null> {
-  const response = await fetch(`${BASE}/auth/refresh`, { method: "POST", headers: CSRF_HEADERS });
-  if (!response.ok) return null;
-  const session: Session = await response.json();
+  const response = await call("/auth/refresh", { method: "POST", headers: CSRF_HEADERS });
+  if (response.status === 401 || response.status === 403) return null; // not signed in, which is not a failure
+  if (!response.ok) throw await toError(response); // a server hiccup must not sign anybody out
+  const session = await read<Session>(response);
   accessToken = session.access_token;
   return session;
 }
@@ -72,26 +79,27 @@ export function refreshSession(): Promise<Session | null> {
 }
 
 export async function login(username: string, password: string): Promise<Session> {
-  const response = await fetch(`${BASE}/auth/login`, {
+  const response = await call("/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
   if (!response.ok) throw await toError(response);
-  const session: Session = await response.json();
+  const session = await read<Session>(response);
   accessToken = session.access_token;
   return session;
 }
 
 export async function logout(): Promise<void> {
-  await fetch(`${BASE}/auth/logout`, { method: "POST", headers: CSRF_HEADERS }).catch(() => {});
+  // Signing out here must work even when the server cannot be told.
+  await call("/auth/logout", { method: "POST", headers: CSRF_HEADERS }).catch(() => {});
   accessToken = null;
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  return fetch(`${BASE}${path}`, { ...init, headers });
+  return call(path, { ...init, headers });
 }
 
 async function authorised(path: string, init: RequestInit = {}): Promise<Response> {
@@ -105,7 +113,7 @@ async function authorised(path: string, init: RequestInit = {}): Promise<Respons
 }
 
 export async function get<T>(path: string): Promise<T> {
-  return (await authorised(path)).json();
+  return read<T>(await authorised(path));
 }
 
 export async function post<T>(path: string, body: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
@@ -115,11 +123,16 @@ export async function post<T>(path: string, body: unknown, method: "POST" | "PAT
     headers: isForm ? undefined : { "Content-Type": "application/json" },
     body: isForm ? body : JSON.stringify(body),
   });
-  return response.json();
+  return read<T>(response);
 }
 
 export async function download(path: string, filename: string): Promise<void> {
-  saveFile(await (await authorised(path)).blob(), filename);
+  const response = await authorised(path);
+  try {
+    saveFile(await response.blob(), filename);
+  } catch {
+    throw new AppError(msg("The download was interrupted. Please try again."), {}, 0);
+  }
 }
 
 export function saveFile(blob: Blob, filename: string) {

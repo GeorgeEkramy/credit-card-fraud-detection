@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import { useAuth } from "./lib/auth";
 import { Layout } from "./components/Layout";
+import { NotFound } from "./components/feedback";
 import { Loading } from "./components/ui";
 import Login from "./pages/Login";
 import { t, useLanguage } from "./i18n";
@@ -34,7 +35,7 @@ export default function App() {
           <Route path="monitoring" element={<Monitoring />} />
           {/* The server enforces the role; this only hides a page that would fail. */}
           {session.role === "admin" && <Route path="admin" element={<Admin />} />}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </Suspense>

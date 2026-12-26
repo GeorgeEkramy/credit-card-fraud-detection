@@ -8,6 +8,7 @@ import type { Prediction, PredictionPage } from "../lib/types";
 import { PredictionDetail, VerdictBadge } from "../components/Prediction";
 import { Badge, Button, Card, cx, Empty, ErrorNote, Loading, PageHeader, Table } from "../components/ui";
 import { msg, t } from "../i18n";
+import { notify } from "../lib/notify";
 
 const SIZE = 25;
 const FILTERS = [
@@ -53,6 +54,7 @@ export default function History() {
   });
   const exportCsv = useMutation({
     mutationFn: () => download(`/predictions/export.csv?${filter.slice(1)}`, "predictions.csv"),
+    onSuccess: () => notify({ message: msg("The CSV file was downloaded.") }),
   });
   const pages = Math.max(Math.ceil((history.data?.total ?? 0) / SIZE), 1);
 

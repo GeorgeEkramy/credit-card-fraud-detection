@@ -56,7 +56,7 @@ export default function Monitoring() {
           {model.isPending ? (
             <Loading />
           ) : model.isError ? (
-            <ErrorNote error={model.error} />
+            <ErrorNote error={model.error} onRetry={() => void model.refetch()} />
           ) : (
             <Table caption={t("Model leaderboard")} head={[t("Model"), "CV PR-AUC", t("Spread"), "Test PR-AUC", t("Deployed")]}>
               {model.data.metrics.leaderboard.map((row) => (

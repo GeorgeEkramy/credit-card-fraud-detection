@@ -3,11 +3,18 @@ import { createRoot } from "react-dom/client";
 import "../index.css";
 import CheckPage from "./CheckPage";
 import { preferredLanguage, setLanguage } from "../i18n";
+import { ErrorBoundary, Toaster } from "../components/feedback";
+import { watchForUncaughtErrors } from "../lib/notify";
+
+watchForUncaughtErrors();
 
 void setLanguage(preferredLanguage()).finally(() =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <CheckPage />
+      <ErrorBoundary>
+        <CheckPage />
+      </ErrorBoundary>
+      <Toaster />
     </StrictMode>,
   ),
 );

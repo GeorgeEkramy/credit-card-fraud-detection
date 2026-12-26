@@ -127,6 +127,11 @@ def console(audit: Audit, page, base: str, label: str, say: Say, password: str) 
     audit.walk_focus(page, f"{label} overview focus")
 
     for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Admin"]:
+        menu = page.get_by_role("button", name=say("Menu"), exact=True)  # small screens fold it away
+        if menu.is_visible():
+            menu.click()
+            if name == "Score":
+                audit.check(page, f"{label} menu")
         page.get_by_role("link", name=say(name)).click()
         page.get_by_role("heading", level=1).wait_for()
         audit.check(page, f"{label} {name.lower()}")

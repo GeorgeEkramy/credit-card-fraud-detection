@@ -1,3 +1,4 @@
+import { describe as explain } from "../lib/errors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -31,14 +32,14 @@ function renderApp() {
 describe("sign in", () => {
   it("shows the server's message when credentials are wrong", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      url.endsWith("/auth/refresh") ? json({}, 401) : json({ detail: "Incorrect username or password" }, 401),
+      url.endsWith("/auth/refresh") ? json({}, 401) : json({ message: "The username or password is not correct." }, 401),
     ));
     renderApp();
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Username"), "admin");
     await user.type(screen.getByLabelText("Password"), "wrong-password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect username or password");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The username or password is not correct.");
   });
 
   it("never writes the token to browser storage", async () => {
@@ -56,7 +57,8 @@ describe("sign in", () => {
 
   it("explains rate limiting", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "Too many requests" }, 429, { "Retry-After": "30" })));
-    await expect(api.login("a", "b")).rejects.toThrow("Try again in 30 seconds");
+    const error = await api.login("a", "b").catch((failure: unknown) => failure);
+    expect(explain(error).message).toContain("Try again in 30 seconds");
   });
 });
 

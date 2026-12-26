@@ -59,6 +59,9 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-bottom: 10rem; /* keeps the focused control above the pop-up message */
+  }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
   }

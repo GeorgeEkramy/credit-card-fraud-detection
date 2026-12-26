@@ -52,7 +52,7 @@ export default function Admin() {
           {users.isPending ? (
             <Loading />
           ) : users.isError ? (
-            <ErrorNote error={users.error} />
+            <ErrorNote error={users.error} onRetry={() => void users.refetch()} />
           ) : (
             <Table caption={t("Accounts")} head={[t("Username"), t("Role"), t("State")]}>
               {users.data.map((u) => (
@@ -72,7 +72,7 @@ export default function Admin() {
         {audit.isPending ? (
           <Loading />
         ) : audit.isError ? (
-          <ErrorNote error={audit.error} />
+          <ErrorNote error={audit.error} onRetry={() => void audit.refetch()} />
         ) : (
           <Table caption={t("Audit events")} head={[t("When"), t("Who"), t("Action"), t("Detail"), t("Address")]}>
             {audit.data.map((e, i) => (
