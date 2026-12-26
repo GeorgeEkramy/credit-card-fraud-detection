@@ -28,7 +28,9 @@ PARAMS = {
     "feature_fraction": 0.9,
     "verbosity": -1,
 }
-LEGITIMATE_SAMPLE = 20_000  # kept beside the model so costs can be tried in the console
+# Kept beside the model so costs can be tried in the console: every fraud, every legitimate payment that any
+# reasonable cost could flag, and a sample of the rest.
+QUIET_BELOW, QUIET_SAMPLE = 0.001, 20_000
 
 
 def build(frame: pd.DataFrame) -> np.ndarray:
@@ -52,12 +54,13 @@ def build(frame: pd.DataFrame) -> np.ndarray:
 
 
 def sample_for_costs(probability, amounts, labels, seed: int) -> dict:
-    """Every fraud and a random set of legitimate payments, weighted back to the true mix."""
+    """The payments that decide the outcome, and a weighted sample of those that hardly ever matter."""
     rng = np.random.default_rng(seed)
-    legitimate, frauds = np.flatnonzero(labels == 0), np.flatnonzero(labels == 1)
-    picked = rng.choice(legitimate, min(LEGITIMATE_SAMPLE, len(legitimate)), replace=False)
-    rows = np.concatenate([frauds, picked])
-    weight = np.where(labels[rows] == 1, 1.0, len(legitimate) / len(picked))
+    quiet = np.flatnonzero((labels == 0) & (probability < QUIET_BELOW))
+    kept = np.flatnonzero((labels == 1) | (probability >= QUIET_BELOW))
+    picked = rng.choice(quiet, min(QUIET_SAMPLE, len(quiet)), replace=False)
+    rows = np.concatenate([kept, picked])
+    weight = np.concatenate([np.ones(len(kept)), np.full(len(picked), len(quiet) / len(picked))])
     return {
         "probability": np.round(probability[rows], 6).tolist(),
         "amount": np.round(amounts[rows], 2).tolist(),
