@@ -109,6 +109,9 @@ Several inputs shift within two days of data, which is why the console watches d
 | **Monitor data drift** | **Dark theme** |
 | ![Drift monitoring page](docs/screenshots/monitoring.png) | ![Overview in the dark theme](docs/screenshots/overview-dark.png) |
 
+Payments the live guard holds or blocks can be marked as fraud or legitimate, and downloaded with those verdicts as
+CSV to retrain on.
+
 ## Check my statement
 
 Anyone can load a bank or card statement (a CSV file, or rows pasted from Excel) and see the payments worth a look,
@@ -399,8 +402,8 @@ vercel deploy --prod
 | `FRAUD_ADMIN_PASSWORD` | Creates the first administrator |
 | `FRAUD_ALLOWED_HOSTS` | `["*.vercel.app"]` |
 | `FRAUD_DEMO` | `true` lets visitors in without an account |
-| `FRAUD_SIGNUP` | `true` lets visitors create their own account |
-| `DATABASE_URL` | A PostgreSQL address, for example from Neon. Without it, data is lost when the server sleeps |
+| `FRAUD_SIGNUP` | `true` lets visitors create their own account. Needs `DATABASE_URL` |
+| `DATABASE_URL` | A PostgreSQL address, for example from Neon. Without it every server copy keeps its own temporary file: data is lost when it sleeps, and accounts cannot work |
 | `PORT` | `8000` |
 
 **The demo account** can score, review and read the admin screens. It cannot add users or change the saved guard
