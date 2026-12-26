@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { Toaster } from "../components/feedback";
 import { Contributions } from "../components/Contributions";
 import { RiskMeter } from "../components/Prediction";
 import * as api from "../lib/api";
@@ -24,6 +25,7 @@ function renderApp(path = "/login") {
       <MemoryRouter initialEntries={[path]}>
         <AuthProvider>
           <App />
+          <Toaster />
         </AuthProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -31,6 +33,24 @@ function renderApp(path = "/login") {
 }
 
 describe("sign in", () => {
+  it("still says the account was deleted after moving to another page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.endsWith("/auth/refresh")) return json({ access_token: "t", username: "mona", role: "analyst" });
+      if (url.endsWith("/auth/delete")) return new Response(null, { status: 204 });
+      if (url.endsWith("/auth/two-step")) return json({ enabled: false });
+      return json([]);
+    }));
+    renderApp("/account");
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Delete my account" }, { timeout: 5000 });
+    await user.type(screen.getAllByLabelText("Current password").at(-1)!, "a-long-enough-password");
+    await user.click(screen.getByLabelText("I understand this cannot be undone"));
+    await user.click(screen.getByRole("button", { name: "Delete my account" }));
+    // wait for the page it moves to: the message must still be there once it has arrived
+    await screen.findByRole("heading", { name: "Find the charges you should look at" }, { timeout: 5000 });
+    expect(screen.getByText("Your account was deleted.")).toBeInTheDocument();
+  });
+
   it("shows the server's message when credentials are wrong", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
       url.endsWith("/auth/refresh") ? json({}, 401) : json({ message: "The username or password is not correct." }, 401),
