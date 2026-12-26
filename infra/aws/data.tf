@@ -19,6 +19,9 @@ resource "aws_db_parameter_group" "this" {
       "log_connections"            = "1"
       "log_disconnections"         = "1"
       "log_min_duration_statement" = "1000" # milliseconds: slow queries only
+      # the statement, never its values: they can be personal data
+      "log_parameter_max_length"          = "0"
+      "log_parameter_max_length_on_error" = "0"
     }
     content {
       name  = parameter.key
