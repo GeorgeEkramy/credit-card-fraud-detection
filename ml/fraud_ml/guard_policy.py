@@ -20,6 +20,8 @@ class Policy:
     churn_penalty: float = 15.0  # what an insulted good customer costs later
     review_cost: float = 4.0
     card_issuer: bool = False  # an issuer loses the whole missed amount, a merchant its cost of goods
+    country: str = "US"  # where the cardholders live, which decides how large an amount is
+    currency: str = "USD"  # the currency of the costs above, and of payments that do not say otherwise
 
     def missed_fraud(self, amount):
         lost = amount if self.card_issuer else amount * (1 - self.gross_margin)

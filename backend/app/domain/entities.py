@@ -81,6 +81,7 @@ class CardPayment:
     amount: float
     merchant: str
     category: str = ""
+    currency: str = ""  # ISO 4217
 
 
 @dataclass(frozen=True)

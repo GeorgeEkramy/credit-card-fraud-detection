@@ -127,3 +127,26 @@ def test_shipped_model_passes_an_ordinary_payment_and_refuses_tampering(tmp_path
     (copy / "model.txt").write_bytes((copy / "model.txt").read_bytes() + b"x")
     with pytest.raises(ModelIntegrityError):
         LightGBMRiskModel(copy)
+
+
+def test_amounts_are_judged_by_what_they_buy_where_the_card_lives(guarded):
+    client, admin = guarded
+    risk = client.app.state.guard
+    client.post(f"{URL}/score", json=payment(card_id="us", amount=100.0), headers=admin)
+    in_dollars = risk.row["amount"]
+
+    policy = client.get(f"{URL}/policy", headers=admin).json()["policy"] | {
+        "country": "EG",
+        "currency": "EGP",
+    }
+    assert client.patch(f"{URL}/policy", json=policy, headers=admin).status_code == 200
+    local = client.post(f"{URL}/score", json=payment(card_id="eg", amount=100.0), headers=admin).json()
+    assert local["currency"] == "EGP" and risk.row["amount"] < in_dollars  # 100 pounds buy far less
+    client.post(f"{URL}/score", json=payment(card_id="eg", amount=100.0, currency="USD"), headers=admin)
+    assert risk.row["amount"] > in_dollars and risk.row["amount_vs_usual"] > 2  # a large foreign purchase
+
+
+@pytest.mark.parametrize("bad", [{"currency": "XXX"}, {"currency": "egp; DROP TABLE"}])
+def test_unknown_currency_is_refused(guarded, bad):
+    client, headers = guarded
+    assert client.post(f"{URL}/score", json=payment(**bad), headers=headers).status_code == 422
