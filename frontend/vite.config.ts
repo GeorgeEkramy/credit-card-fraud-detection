@@ -16,13 +16,11 @@ const noUploads: Plugin = {
       : [],
 };
 
-// `--mode pages` builds only the statement page, with relative paths, for static hosting.
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [react(), tailwindcss(), noUploads],
-  base: mode === "pages" ? "./" : "/",
   build: {
     modulePreload: { polyfill: false }, // the polyfill fetches, which the policy above forbids
-    rolldownOptions: { input: mode === "pages" ? ["check.html"] : ["index.html", "check.html"] },
+    rolldownOptions: { input: ["index.html", "check.html"] },
   },
   server: {
     // Same origin in development too, so the refresh cookie works as in production.
@@ -32,4 +30,4 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
   },
-}));
+});
