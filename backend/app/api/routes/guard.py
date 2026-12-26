@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from fraud_ml.guard_policy import Policy
 
 from ...services.guard import GuardService
-from ..deps import Admin, User, guard_service, user_limit
+from ..deps import MACHINE, Admin, User, guard_service, user_limit
 from ..guard_schemas import GuardRequest, GuardResponse, GuardReview, PolicyModel, PolicyOutcome
 from ..spreadsheet import csv_download
 
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/guard", tags=["real-time guard"])
 Guard = Annotated[GuardService, Depends(guard_service)]
 
 
-@router.post("/score", status_code=201, dependencies=[user_limit("limit_predict")])
+@router.post("/score", status_code=201, dependencies=[user_limit("limit_predict")], openapi_extra=MACHINE)
 def score(body: GuardRequest, user: User, guard: Guard) -> GuardResponse:
     return GuardResponse.of(guard.decide(body.payment(), user.username))
 

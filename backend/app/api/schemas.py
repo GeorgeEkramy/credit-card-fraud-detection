@@ -69,6 +69,23 @@ class PasswordAndCode(Strict):
     code: Code
 
 
+class NewApiKey(Strict):
+    name: str = Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f<>]+$")
+    password: str = Field(min_length=1, max_length=128)
+
+
+class ApiKeyView(BaseModel):
+    id: int
+    name: str
+    prefix: str
+    created_at: datetime
+    last_used_at: datetime | None
+
+
+class ApiKeyCreated(ApiKeyView):
+    key: str
+
+
 class TwoStepStatus(BaseModel):
     enabled: bool
 

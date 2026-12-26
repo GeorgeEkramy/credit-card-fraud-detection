@@ -82,6 +82,14 @@ def new_recovery_code() -> str:
     return "-".join("".join(secrets.choice(_CODE_ALPHABET) for _ in range(5)) for _ in range(4))
 
 
+API_KEY_PREFIX = "sk_"
+
+
+def new_api_key() -> str:
+    """Recognisable in a leaked file, and far too random to guess."""
+    return API_KEY_PREFIX + secrets.token_urlsafe(32)
+
+
 def recovery_digest(code: str) -> str:
     """Spaces, dashes and small letters do not matter. Too random to guess, so a fast hash is enough."""
     return token_digest("".join(c for c in code.upper() if c.isalnum()))

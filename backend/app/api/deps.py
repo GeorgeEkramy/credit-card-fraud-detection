@@ -8,9 +8,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError, UnavailableError
+from ..core.security import API_KEY_PREFIX
 from ..domain.entities import DEMO_USERNAME, Principal, Role
 from ..infrastructure.repositories import (
     SqlAccountStore,
+    SqlApiKeyStore,
     SqlAssessmentHistory,
     SqlAuditLog,
     SqlCardHistory,
@@ -21,6 +23,7 @@ from ..infrastructure.repositories import (
     SqlUserRepository,
 )
 from ..services.account import AccountService
+from ..services.api_keys import ApiKeyService
 from ..services.auth import AuthService
 from ..services.credit import CreditService
 from ..services.guard import GuardService
@@ -29,6 +32,9 @@ from ..services.scoring import ScoringService
 from ..services.second_factor import SecondFactorService
 
 _bearer = HTTPBearer(auto_error=False)
+
+# Routes marked with this also take an API key. Everything else needs a signed-in person.
+MACHINE = {"x-api-key-allowed": True}
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -57,6 +63,13 @@ def second_factor_service(request: Request, session: DbSession) -> SecondFactorS
 Second = Annotated[SecondFactorService, Depends(second_factor_service)]
 
 
+def api_key_service(session: DbSession) -> ApiKeyService:
+    return ApiKeyService(SqlApiKeyStore(session), SqlUserRepository(session), SqlAuditLog(session))
+
+
+Keys = Annotated[ApiKeyService, Depends(api_key_service)]
+
+
 def auth_service(request: Request, session: DbSession, second: Second) -> AuthService:
     state = request.app.state
     return AuthService(
@@ -75,6 +88,7 @@ def account_service(
     session: DbSession,
     auth: Annotated[AuthService, Depends(auth_service)],
     second: Second,
+    keys: Keys,
 ) -> AccountService:
     state = request.app.state
     return AccountService(
@@ -86,6 +100,8 @@ def account_service(
         SqlAuditLog(session),
         second,
         SqlSecondFactorStore(session),
+        keys,
+        SqlApiKeyStore(session),
         reserved={state.settings.admin_username},
     )
 
@@ -97,6 +113,10 @@ def current_user(
 ) -> Principal:
     if not credentials:
         raise AuthenticationError("Please sign in to continue.", {"WWW-Authenticate": "Bearer"})
+    if credentials.credentials.startswith(API_KEY_PREFIX):
+        if not (request.scope["route"].openapi_extra or {}).get("x-api-key-allowed"):
+            raise PermissionDeniedError("An API key can only score payments. Sign in to do this.")
+        return api_key_service(session).authenticate(credentials.credentials)
     caller = request.app.state.tokens.verify(credentials.credentials)
     # A token outlives its account by minutes: a deleted or disabled account must not keep working.
     user = SqlUserRepository(session).get(caller.id)

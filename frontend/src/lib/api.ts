@@ -167,6 +167,10 @@ export async function post<T>(path: string, body: unknown, method: "POST" | "PAT
   return read<T>(response);
 }
 
+export async function remove(path: string): Promise<void> {
+  await authorised(path, { method: "DELETE" }); // failures are thrown there
+}
+
 export async function download(path: string, filename: string): Promise<void> {
   const response = await authorised(path);
   try {

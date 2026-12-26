@@ -682,5 +682,18 @@
  "Two-step sign-in is already on.": "La connexion en deux étapes est déjà activée.",
  "Start setting up two-step sign-in first.": "Commencez d’abord à configurer la connexion en deux étapes.",
  "Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off.": "Votre application d’authentification ne peut plus être vérifiée ici. Réinitialisez le mot de passe avec votre code de secours pour la désactiver.",
- "Enter the code your authenticator app shows.": "Saisissez le code affiché par votre application d’authentification."
+ "Enter the code your authenticator app shows.": "Saisissez le code affiché par votre application d’authentification.",
+ "API keys": "Clés d’API",
+ "Let your own software score payments without your password. A key can do nothing else.": "Laissez votre propre logiciel évaluer des paiements sans votre mot de passe. Une clé ne peut rien faire d’autre.",
+ "Last used {date}": "Dernière utilisation : {date}",
+ "Never used": "Jamais utilisée",
+ "Press again to delete": "Appuyez encore pour supprimer",
+ "Delete": "Supprimer",
+ "Copy this key now. It is shown only once.": "Copiez cette clé maintenant. Elle n’est affichée qu’une fois.",
+ "Make a key": "Créer une clé",
+ "Name of the key": "Nom de la clé",
+ "For example: shop till": "Par exemple : caisse du magasin",
+ "An API key can only score payments. Sign in to do this.": "Une clé d’API sert seulement à évaluer des paiements. Connectez-vous pour faire ceci.",
+ "That API key is not valid. It may have been deleted.": "Cette clé d’API n’est pas valide. Elle a peut-être été supprimée.",
+ "You already have the most API keys allowed. Delete one first.": "Vous avez déjà le nombre maximal de clés d’API. Supprimez-en une d’abord."
 }

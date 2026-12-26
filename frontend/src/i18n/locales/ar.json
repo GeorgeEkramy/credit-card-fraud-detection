@@ -682,5 +682,18 @@
  "Two-step sign-in is already on.": "تسجيل الدخول بخطوتين مفعّل بالفعل.",
  "Start setting up two-step sign-in first.": "ابدأ إعداد تسجيل الدخول بخطوتين أولًا.",
  "Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off.": "لم يعد من الممكن التحقق من تطبيق المصادقة هنا. أعد تعيين كلمة المرور برمز الاسترداد لإيقافه.",
- "Enter the code your authenticator app shows.": "أدخل الرمز الذي يظهره تطبيق المصادقة."
+ "Enter the code your authenticator app shows.": "أدخل الرمز الذي يظهره تطبيق المصادقة.",
+ "API keys": "مفاتيح API",
+ "Let your own software score payments without your password. A key can do nothing else.": "دع برنامجك الخاص يقيّم المدفوعات دون كلمة مرورك. المفتاح لا يفعل أي شيء آخر.",
+ "Last used {date}": "آخر استخدام {date}",
+ "Never used": "لم يُستخدم قط",
+ "Press again to delete": "اضغط مرة أخرى للحذف",
+ "Delete": "حذف",
+ "Copy this key now. It is shown only once.": "انسخ هذا المفتاح الآن. يظهر مرة واحدة فقط.",
+ "Make a key": "إنشاء مفتاح",
+ "Name of the key": "اسم المفتاح",
+ "For example: shop till": "مثلًا: صندوق المتجر",
+ "An API key can only score payments. Sign in to do this.": "مفتاح API يقيّم المدفوعات فقط. سجّل الدخول للقيام بهذا.",
+ "That API key is not valid. It may have been deleted.": "مفتاح API هذا غير صالح. ربما تم حذفه.",
+ "You already have the most API keys allowed. Delete one first.": "لديك بالفعل أقصى عدد مسموح من مفاتيح API. احذف واحدًا أولًا."
 }

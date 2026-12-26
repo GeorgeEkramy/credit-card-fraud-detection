@@ -682,5 +682,18 @@
  "Two-step sign-in is already on.": "Вход в два шага уже включён.",
  "Start setting up two-step sign-in first.": "Сначала начните настройку входа в два шага.",
  "Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off.": "Ваше приложение-аутентификатор больше нельзя проверить здесь. Сбросьте пароль с кодом восстановления, чтобы отключить его.",
- "Enter the code your authenticator app shows.": "Введите код, который показывает приложение-аутентификатор."
+ "Enter the code your authenticator app shows.": "Введите код, который показывает приложение-аутентификатор.",
+ "API keys": "Ключи API",
+ "Let your own software score payments without your password. A key can do nothing else.": "Пусть ваша программа оценивает платежи без вашего пароля. Ключ не может делать ничего другого.",
+ "Last used {date}": "Последнее использование: {date}",
+ "Never used": "Ещё не использовался",
+ "Press again to delete": "Нажмите ещё раз, чтобы удалить",
+ "Delete": "Удалить",
+ "Copy this key now. It is shown only once.": "Скопируйте ключ сейчас. Он показывается только один раз.",
+ "Make a key": "Создать ключ",
+ "Name of the key": "Название ключа",
+ "For example: shop till": "Например: касса магазина",
+ "An API key can only score payments. Sign in to do this.": "Ключ API может только оценивать платежи. Войдите, чтобы сделать это.",
+ "That API key is not valid. It may have been deleted.": "Этот ключ API недействителен. Возможно, он удалён.",
+ "You already have the most API keys allowed. Delete one first.": "У вас уже максимальное число ключей API. Сначала удалите один."
 }

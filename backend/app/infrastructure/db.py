@@ -49,6 +49,19 @@ class SecondFactorRow(Base):
     last_step: Mapped[int] = mapped_column(default=0)
 
 
+class ApiKeyRow(Base):
+    """A program's key: its digest, and enough of it to recognise it in a list."""
+
+    __tablename__ = "api_keys"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    prefix: Mapped[str] = mapped_column(String(16))
+    digest: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class PredictionRow(Base):
     __tablename__ = "predictions"
     id: Mapped[int] = mapped_column(primary_key=True)
