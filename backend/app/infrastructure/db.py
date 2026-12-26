@@ -31,6 +31,14 @@ class RefreshTokenRow(Base):
     revoked: Mapped[bool] = mapped_column(default=False)
 
 
+class RecoveryRow(Base):
+    """What resets a forgotten password: the digest of a code only its owner has seen."""
+
+    __tablename__ = "recovery_codes"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+
+
 class PredictionRow(Base):
     __tablename__ = "predictions"
     id: Mapped[int] = mapped_column(primary_key=True)

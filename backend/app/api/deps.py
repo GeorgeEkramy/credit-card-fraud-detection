@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError, UnavailableError
 from ..domain.entities import DEMO_USERNAME, Principal, Role
 from ..infrastructure.repositories import (
+    SqlAccountStore,
     SqlAuditLog,
     SqlCardHistory,
     SqlPolicyStore,
@@ -17,6 +18,7 @@ from ..infrastructure.repositories import (
     SqlRefreshTokenStore,
     SqlUserRepository,
 )
+from ..services.account import AccountService
 from ..services.auth import AuthService
 from ..services.guard import GuardService
 from ..services.monitoring import MonitoringService
@@ -49,36 +51,78 @@ def auth_service(request: Request, session: DbSession) -> AuthService:
     )
 
 
-def scoring_service(request: Request, session: DbSession) -> ScoringService:
-    return ScoringService(request.app.state.scorer, SqlPredictionRepository(session), SqlAuditLog(session))
-
-
-def guard_service(request: Request, session: DbSession) -> GuardService:
-    if request.app.state.guard is None:
-        raise UnavailableError("The real-time guard is not installed on this server.")
-    return GuardService(
-        request.app.state.guard, SqlCardHistory(session), SqlPolicyStore(session), SqlAuditLog(session)
+def account_service(
+    request: Request, session: DbSession, auth: Annotated[AuthService, Depends(auth_service)]
+) -> AccountService:
+    state = request.app.state
+    return AccountService(
+        SqlUserRepository(session),
+        SqlAccountStore(session),
+        SqlRefreshTokenStore(session),
+        state.hasher,
+        auth,
+        SqlAuditLog(session),
+        reserved={state.settings.admin_username},
     )
-
-
-def monitoring_service(request: Request, session: DbSession) -> MonitoringService:
-    return MonitoringService(request.app.state.scorer, SqlPredictionRepository(session))
-
-
-def predictions_repository(session: DbSession) -> SqlPredictionRepository:
-    return SqlPredictionRepository(session)
 
 
 def current_user(
     request: Request,
+    session: DbSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> Principal:
     if not credentials:
         raise AuthenticationError("Please sign in to continue.", {"WWW-Authenticate": "Bearer"})
-    return request.app.state.tokens.verify(credentials.credentials)
+    caller = request.app.state.tokens.verify(credentials.credentials)
+    # A token outlives its account by minutes: a deleted or disabled account must not keep working.
+    user = SqlUserRepository(session).get(caller.id)
+    if not user or not user.active or user.username != caller.username:
+        raise AuthenticationError("Your session has ended. Please sign in again.")
+    return caller
 
 
 User = Annotated[Principal, Depends(current_user)]
+
+
+def data_owner(request: Request, user: User) -> str | None:
+    """Whose records the caller may see: None means everybody's.
+
+    Administrators see all. With open sign-up everyone else sees only their own; a closed server is one
+    team sharing a review queue. The demo visitor is always kept to the demo's own records.
+    """
+    if user.role is Role.ADMIN:
+        return None
+    private = request.app.state.settings.signup or user.username == DEMO_USERNAME
+    return user.username if private else None
+
+
+Owner = Annotated[str | None, Depends(data_owner)]
+
+
+def predictions_repository(session: DbSession, owner: Owner) -> SqlPredictionRepository:
+    return SqlPredictionRepository(session, owner)
+
+
+Predictions = Annotated[SqlPredictionRepository, Depends(predictions_repository)]
+
+
+def scoring_service(request: Request, session: DbSession, predictions: Predictions) -> ScoringService:
+    return ScoringService(request.app.state.scorer, predictions, SqlAuditLog(session))
+
+
+def guard_service(request: Request, session: DbSession, owner: Owner) -> GuardService:
+    if request.app.state.guard is None:
+        raise UnavailableError("The real-time guard is not installed on this server.")
+    return GuardService(
+        request.app.state.guard,
+        SqlCardHistory(session, owner),
+        SqlPolicyStore(session),
+        SqlAuditLog(session),
+    )
+
+
+def monitoring_service(request: Request, predictions: Predictions) -> MonitoringService:
+    return MonitoringService(request.app.state.scorer, predictions)
 
 
 def require_admin(user: User) -> Principal:

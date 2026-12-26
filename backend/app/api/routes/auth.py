@@ -14,13 +14,15 @@ Auth = Annotated[AuthService, Depends(auth_service)]
 COOKIE, COOKIE_PATH = "refresh_token", "/api/v1/auth"
 
 
-def _csrf_guard(x_requested_with: Annotated[str | None, Header()] = None) -> None:
+def csrf_guard(x_requested_with: Annotated[str | None, Header()] = None) -> None:
     """A cross-site page cannot add this header without a CORS preflight, which is refused."""
     if x_requested_with != "fraud-console":
         raise PermissionDeniedError("This request did not come from the app, so it was refused.")
 
 
-def _respond(request: Request, response: Response, session: Session) -> SessionResponse:
+def respond(
+    request: Request, response: Response, session: Session, recovery_code: str | None = None
+) -> SessionResponse:
     settings = request.app.state.settings
     response.set_cookie(
         COOKIE,
@@ -36,6 +38,7 @@ def _respond(request: Request, response: Response, session: Session) -> SessionR
         expires_in=int(request.app.state.tokens.access_lifetime.total_seconds()),
         username=session.user.username,
         role=session.user.role,
+        recovery_code=recovery_code,
     )
 
 
@@ -43,22 +46,24 @@ def _respond(request: Request, response: Response, session: Session) -> SessionR
 def login(body: LoginRequest, request: Request, response: Response, auth: Auth) -> SessionResponse:
     # Also limit per account, so a distributed guessing attack is slowed too.
     enforce_limit(request, f"login-user:{body.username.lower()}", request.app.state.settings.limit_login)
-    return _respond(request, response, auth.login(body.username, body.password, client_ip(request)))
+    return respond(request, response, auth.login(body.username, body.password, client_ip(request)))
 
 
-@router.get("/demo")
-def demo_offered(request: Request) -> dict:
-    return {"available": request.app.state.settings.demo}
+@router.get("/options")
+def options(request: Request) -> dict:
+    """What a visitor can do without being given an account."""
+    settings = request.app.state.settings
+    return {"demo": settings.demo, "signup": settings.signup}
 
 
-@router.post("/demo", dependencies=[Depends(_csrf_guard), ip_limit("limit_login")])
+@router.post("/demo", dependencies=[Depends(csrf_guard), ip_limit("limit_login")])
 def demo(request: Request, response: Response, auth: Auth) -> SessionResponse:
     if not request.app.state.settings.demo:
         raise NotFoundError("The demo is not open on this server.")
-    return _respond(request, response, auth.demo_login(client_ip(request)))
+    return respond(request, response, auth.demo_login(client_ip(request)))
 
 
-@router.post("/refresh", dependencies=[Depends(_csrf_guard), ip_limit("limit_default")])
+@router.post("/refresh", dependencies=[Depends(csrf_guard), ip_limit("limit_default")])
 def refresh(
     request: Request,
     response: Response,
@@ -67,10 +72,10 @@ def refresh(
 ) -> SessionResponse:
     if not refresh_token:
         raise AuthenticationError("Your session has ended. Please sign in again.")
-    return _respond(request, response, auth.refresh(refresh_token, client_ip(request)))
+    return respond(request, response, auth.refresh(refresh_token, client_ip(request)))
 
 
-@router.post("/logout", status_code=204, dependencies=[Depends(_csrf_guard)])
+@router.post("/logout", status_code=204, dependencies=[Depends(csrf_guard)])
 def logout(response: Response, auth: Auth, refresh_token: Annotated[str | None, Cookie()] = None) -> None:
     if refresh_token:
         auth.logout(refresh_token)
