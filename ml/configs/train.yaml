@@ -1,0 +1,16 @@
+data_path: data/raw/creditcard.csv
+artifacts_dir: artifacts
+test_fraction: 0.2   # the most recent 20% of transactions, untouched until the end
+cv_folds: 4          # expanding time windows inside the first 80%
+seed: 42
+review_cost: 5.0     # EUR an analyst review costs; drives the alert threshold
+ensemble_size: 3
+trials:              # Optuna trials per model family
+  logistic: 8
+  autoencoder: 6
+  random_forest: 4
+  lightgbm: 40
+  lightgbm_smote: 12
+  xgboost: 30
+  catboost: 12
+  neural_net: 15
