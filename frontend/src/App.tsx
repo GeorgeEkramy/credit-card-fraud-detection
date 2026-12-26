@@ -9,6 +9,7 @@ import { t, useLanguage } from "./i18n";
 
 // Pages load on demand so the first screen stays small.
 const Statement = lazy(() => import("./check/CheckPage"));
+const Message = lazy(() => import("./message/MessagePage"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Score = lazy(() => import("./pages/Score"));
 const Guard = lazy(() => import("./pages/Guard"));
@@ -34,6 +35,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={session ? <Overview /> : <Navigate to="/statement" replace />} />
           <Route path="statement" element={<Statement />} />
+          <Route path="message" element={<Message />} />
           {(["login", "register", "reset"] as const).map((mode) => (
             <Route key={mode} path={mode} element={session ? <Navigate to="/" replace /> : <Login key={mode} start={mode} />} />
           ))}

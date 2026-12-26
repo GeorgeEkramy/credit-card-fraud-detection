@@ -211,6 +211,32 @@ flagged was fraud. Real statements will differ, and it cannot know that a paymen
 `npm run dev` in `frontend/` and open `/statement`. A [locked-down copy](https://sentinel-fraud-ebon.vercel.app/check.html) (`/check.html`) holds only the
 checker, under a policy that makes the browser itself block every connection.
 
+## Is this message a scam?
+
+Paste an SMS, WhatsApp message or email in Arabic or English at `/message`. No account: it is judged inside the
+browser tab and sent nowhere.
+
+![The message check: a fake InstaPay message marked as likely a scam](docs/screenshots/message.png)
+
+It makes two separate judgements, because they rest on different evidence:
+
+| | How | What it catches |
+|---|---|---|
+| **Scam warnings** | Fixed rules in [`scam.ts`](frontend/src/message/scam.ts) | Asking for a code or password, disguised links, pressure in a company's name, prizes, requests for money |
+| **Business message or personal** | 442 weights: logistic regression on runs of characters, learned from [real messages](data/README.md) | Adverts and automatic notices with no warning signs |
+
+Measured on messages kept aside from training:
+
+| Held-out set | Messages | Business or spam found | Personal wrongly marked | Given a warning: spam / personal |
+|---|---|---|---|---|
+| Egypt (the authors' split) | 2,843 | 98.8% | 0% | 45% / 0% |
+| English (UCI, repeats removed) | 1,028 | 90.3% | 0.7% | 27% / 0.1% |
+
+Read these with care. Neither dataset labels fraud, so **how many real scams the rules catch is not measured**;
+they are checked against made-up examples of the frauds banks warn about. Most spam in the data is advertising,
+which rightly gets no scam warning. The model's high scores come from how recognisable business texts are. The
+rules were adjusted by looking at training messages only.
+
 ## Ten languages
 
 The console and the statement page speak English, العربية, 简体中文, हिन्दी, Español, Français, Deutsch, Italiano,
@@ -509,8 +535,10 @@ cd frontend && npm run lint && npm test && npm run build
   conclusions about your own fraud.
 - Labels arrive late in real life; the verdicts collected here are not yet fed back into training.
 - Not PCI DSS certified, and not load tested at production scale.
+- The message check reads Arabic and English only, and its warning rules are not measured on real scams.
 
 ## Data and licence
 
 Data: [ULB Machine Learning Group](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), Open Database
-License ([details and citation](data/README.md)). Code: [MIT](LICENSE).
+License ([details and citation](data/README.md)). Text messages: [Arabic SMS Spam Dataset](https://zenodo.org/records/24934692)
+and [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228), both CC BY 4.0. Code: [MIT](LICENSE).

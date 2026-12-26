@@ -45,3 +45,25 @@ sha256sum data/raw/sparkov.parquet
 
 python -m fraud_ml.statement   # about 3 minutes; needs Node 24
 ```
+
+## Text messages (scam check)
+
+Two public sets of real messages, both CC BY 4.0:
+
+- [Arabic SMS Spam Dataset](https://zenodo.org/records/24934692) (Saad, Aborizka, Kamel and Dahroug, 2026): 28,429
+  messages given by volunteers in Egypt, 2020 to 2023, anonymised. Its spam is mostly advertising.
+- [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228) (Almeida and Hidalgo, UCI): 5,574 English messages.
+
+Neither labels scams as such, so the model learns "business message or personal one" and the scam warnings are rules.
+
+```bash
+mkdir -p data/raw/sms-egypt data/raw/sms-uci
+curl -L -o data/raw/sms-egypt/ARA_SMS_Dataset_Final.csv "https://zenodo.org/records/24934692/files/ARA_SMS_Dataset_Final.csv?download=1"
+curl -L -o data/raw/sms-egypt/splits.npz "https://zenodo.org/records/24934692/files/splits_holdout10_cv5_seed42.npz?download=1"
+curl -L -o data/raw/sms-uci/sms.zip https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip
+python -m zipfile -e data/raw/sms-uci/sms.zip data/raw/sms-uci
+md5sum data/raw/sms-egypt/*            # b02fc7dd83cf5314d59831b31a3abee6 (csv), b75aed25aa5d73a6bb2b9586a5c7ea9d (npz)
+sha256sum data/raw/sms-uci/sms.zip     # 1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3
+
+python -m fraud_ml.messages            # under a minute; needs Node 24
+```

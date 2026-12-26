@@ -123,6 +123,15 @@ def statement_page(audit: Audit, page, base: str, label: str, say: Say) -> None:
     audit.walk_focus(page, f"{label} statement focus")
 
 
+def message_page(audit: Audit, page, base: str, label: str, say: Say) -> None:
+    page.goto(f"{base}/message")
+    audit.check(page, f"{label} scam check")
+    page.get_by_role("button", name=say("Try an example")).click()
+    page.get_by_role("heading", name=say("What we noticed")).wait_for()
+    audit.check(page, f"{label} scam check result")
+    audit.walk_focus(page, f"{label} scam check focus")
+
+
 def console(audit: Audit, page, base: str, label: str, say: Say, password: str) -> None:
     page.goto(f"{base}/")  # signed out: the statement check, inside the app
     page.get_by_role("button", name=say("Try an example")).click()
@@ -233,6 +242,7 @@ def main() -> int:
             label = f"{language}/{scheme}/{size}"
             page = context.new_page()
             statement_page(audit, page, base, label, say)
+            message_page(audit, page, base, label, say)
             console(audit, page, base, label, say, os.environ["FRAUD_ADMIN_PASSWORD"])
             context.close()
         browser.close()
