@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 // Pages load on demand so the sign-in screen stays small.
 const Overview = lazy(() => import("./pages/Overview"));
 const Score = lazy(() => import("./pages/Score"));
+const Guard = lazy(() => import("./pages/Guard"));
 const Batch = lazy(() => import("./pages/Batch"));
 const History = lazy(() => import("./pages/History"));
 const Monitoring = lazy(() => import("./pages/Monitoring"));
@@ -25,6 +26,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Overview />} />
           <Route path="score" element={<Score />} />
+          <Route path="guard" element={<Guard />} />
           <Route path="batch" element={<Batch />} />
           <Route path="history" element={<History />} />
           <Route path="monitoring" element={<Monitoring />} />
