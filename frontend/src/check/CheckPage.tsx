@@ -1,19 +1,38 @@
 import { FileSearch, Lock, ShieldCheck, Upload } from "lucide-react";
-import { type DragEvent, useMemo, useState } from "react";
-import { Badge, Button, Card, cx, Empty, ErrorNote, Select, Stat, ThemeToggle } from "../components/ui";
-import { analyse, type Model } from "./engine";
+import { type DragEvent, useEffect, useMemo, useState } from "react";
+import { Badge, Button, Card, cx, Empty, ErrorNote, LanguagePicker, Select, Stat, ThemeToggle } from "../components/ui";
+import { COUNTRIES, countryOptions, guessCountry } from "../lib/countries";
+import { percent } from "../lib/format";
+import { analyse, type Model, type Reason } from "./engine";
 import { exampleStatement } from "./example";
 import data from "./model.json";
 import { guessOptions, type Options, parseCsv, type Statement, toPayments } from "./parse";
+import { locale, msg, t, useLanguage } from "../i18n";
 
 const model = data as unknown as Model & { metrics: { shown: { recall: number; precision: number } } };
 const MAX_BYTES = 5_000_000;
-const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const percent = (x: number) => `${Math.round(100 * x)}%`;
+const money = (x: number) => x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const explain = ({ text, values = {} }: Reason) => {
+  const amounts = ["before", "after"];
+  return t(text, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, amounts.includes(k) ? money(Number(v)) : v])));
+};
+const COLUMNS = [
+  ["date", msg("Date column")],
+  ["description", msg("Description column")],
+  ["amount", msg("Amount column")],
+] as const;
 
 type Loaded = { statement: Statement; options: Options; name: string };
 
 export default function CheckPage() {
+  const language = useLanguage();
+  const [country, setCountry] = useState(() => {
+    const saved = localStorage.getItem("country");
+    return saved && saved in COUNTRIES ? saved : guessCountry();
+  });
+  useEffect(() => {
+    document.title = `${t("Check my statement")} · Sentinel`;
+  });
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<Error | null>(null);
   const [known, setKnown] = useState<ReadonlySet<number>>(new Set());
@@ -24,16 +43,23 @@ export default function CheckPage() {
     setKnown(new Set());
     if (statement.rows.length === 0) {
       setLoaded(null);
-      return setProblem(new Error("That file has no rows. Export your statement as CSV, with a header line."));
+      return setProblem(new Error(msg("That file has no rows. Export your statement as CSV, with a header line.")));
     }
     setProblem(null);
-    setLoaded({ statement, options: guessOptions(statement), name });
+    setLoaded({ statement, options: guessOptions(statement, COUNTRIES[country]), name });
   }
 
   async function open(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem(new Error("The file is larger than 5 MB. Export a shorter period."));
+    if (file.size > MAX_BYTES) return setProblem(new Error(msg("The file is larger than 5 MB. Export a shorter period.")));
     load(await file.text(), file.name);
+  }
+
+  function choose(next: string) {
+    localStorage.setItem("country", next);
+    setCountry(next);
+    setKnown(new Set());
+    setLoaded((now) => now && { ...now, options: guessOptions(now.statement, COUNTRIES[next]) });
   }
 
   function drop(event: DragEvent) {
@@ -66,22 +92,34 @@ export default function CheckPage() {
           <ShieldCheck aria-hidden className="size-6 text-brand" />
           Sentinel
         </span>
-        <ThemeToggle />
+        <span className="flex gap-2">
+          <LanguagePicker />
+          <ThemeToggle />
+        </span>
       </header>
 
       <main className="mt-8 space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">Find the charges you should look at</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{t("Find the charges you should look at")}</h1>
           <p className="mt-2 text-ink-soft">
-            Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.
+            {t("Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.")}
           </p>
           <p className="mt-2 flex items-center gap-2 text-sm font-medium text-ok">
             <Lock aria-hidden className="size-4 shrink-0" />
-            Your file is read inside this browser tab and is never uploaded.
+            {t("Your file is read inside this browser tab and is never uploaded.")}
           </p>
         </div>
 
         <Card>
+          <div className="mb-3">
+          <Select label={t("Country of your bank (how it writes dates and numbers)")} value={country} onChange={(e) => choose(e.target.value)}>
+            {countryOptions(language).map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          </div>
           <label
             onDragOver={(event) => {
               event.preventDefault();
@@ -95,8 +133,8 @@ export default function CheckPage() {
             )}
           >
             <Upload aria-hidden className="size-8 text-ink-soft" />
-            <span className="font-medium">Choose your statement file or drop it here</span>
-            <span className="text-sm text-ink-soft">A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.</span>
+            <span className="font-medium">{t("Choose your statement file or drop it here")}</span>
+            <span className="text-sm text-ink-soft">{t("A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.")}</span>
             <input
               type="file"
               accept=".csv,.txt,text/csv"
@@ -108,9 +146,9 @@ export default function CheckPage() {
             />
           </label>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-ink-soft">In your bank's website or app, look for "Download" or "Export" and pick CSV.</p>
-            <Button onClick={() => load(exampleStatement(), "example statement")}>
-              <FileSearch aria-hidden className="size-4" /> Try an example
+            <p className="text-sm text-ink-soft">{t("In your bank's website or app, look for “Download” or “Export” and pick CSV.")}</p>
+            <Button onClick={() => load(exampleStatement(), msg("example statement"))}>
+              <FileSearch aria-hidden className="size-4" /> {t("Try an example")}
             </Button>
           </div>
         </Card>
@@ -120,9 +158,9 @@ export default function CheckPage() {
         {loaded && report && (
           <>
             <div aria-live="polite" className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
-              <Stat label="Payments checked" value={report.checked.toLocaleString()} />
-              <Stat label="To look at" value={unresolved.length} />
-              <Stat label="Amount involved" value={money(unresolved.reduce((sum, f) => sum + f.amount, 0))} />
+              <Stat label={t("Payments checked")} value={report.checked.toLocaleString(locale())} />
+              <Stat label={t("To look at")} value={unresolved.length} />
+              <Stat label={t("Amount involved")} value={money(unresolved.reduce((sum, f) => sum + f.amount, 0))} />
             </div>
 
             {report.checked < 10 && (
@@ -130,8 +168,8 @@ export default function CheckPage() {
                 error={
                   new Error(
                     report.checked === 0
-                      ? "No payments could be read. Check the columns below."
-                      : "Fewer than 10 payments: too few to know what is usual for you, so treat this result with care.",
+                      ? msg("No payments could be read. Check the columns below.")
+                      : msg("Fewer than 10 payments: too few to know what is usual for you, so treat this result with care."),
                   )
                 }
               />
@@ -139,38 +177,38 @@ export default function CheckPage() {
 
             <details className="rounded-xl border border-line bg-surface p-4" open={report.checked === 0}>
               <summary className="text-sm font-medium">
-                Columns read from {loaded.name}
-                {report.skipped > 0 && ` (${report.skipped} rows skipped: income, refunds or unreadable)`}
+                {t("Columns read from {name}", { name: t(loaded.name) })}
+                {report.skipped > 0 && ` ${t("(rows skipped as income, refunds or unreadable: {count})", { count: report.skipped })}`}
               </summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {(["date", "description", "amount"] as const).map((column) => (
+                {COLUMNS.map(([column, label]) => (
                   <Select
                     key={column}
-                    label={`${column[0]!.toUpperCase()}${column.slice(1)} column`}
+                    label={t(label)}
                     value={loaded.options[column]}
                     onChange={(e) => set({ [column]: Number(e.target.value) })}
                   >
                     {loaded.statement.header.map((name, i) => (
                       <option key={i} value={i}>
-                        {name || `Column ${i + 1}`}
+                        {name || t("Column {number}", { number: i + 1 })}
                       </option>
                     ))}
                   </Select>
                 ))}
-                <Select label="Dates are" value={loaded.options.dayFirst ? "day" : "month"} onChange={(e) => set({ dayFirst: e.target.value === "day" })}>
-                  <option value="day">Day first (31/12)</option>
-                  <option value="month">Month first (12/31)</option>
+                <Select label={t("Dates are")} value={loaded.options.dayFirst ? "day" : "month"} onChange={(e) => set({ dayFirst: e.target.value === "day" })}>
+                  <option value="day">{t("Day first (31/12)")}</option>
+                  <option value="month">{t("Month first (12/31)")}</option>
                 </Select>
-                <Select label="Money spent is" value={loaded.options.spending} onChange={(e) => set({ spending: e.target.value as Options["spending"] })}>
-                  <option value="negative">A negative number</option>
-                  <option value="positive">A positive number</option>
+                <Select label={t("Money spent is")} value={loaded.options.spending} onChange={(e) => set({ spending: e.target.value as Options["spending"] })}>
+                  <option value="negative">{t("A negative number")}</option>
+                  <option value="positive">{t("A positive number")}</option>
                 </Select>
               </div>
             </details>
 
             {report.findings.length === 0 && report.checked > 0 && (
               <Card>
-                <Empty title="Nothing stands out">That is a good sign, not a guarantee. Still glance over your statement.</Empty>
+                <Empty title={t("Nothing stands out")}>{t("That is a good sign, not a guarantee. Still glance over your statement.")}</Empty>
               </Card>
             )}
 
@@ -182,19 +220,19 @@ export default function CheckPage() {
                   )}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-medium break-words">{f.merchant || "No description"}</p>
+                      <p className="font-medium break-words">{f.merchant || t("No description")}</p>
                       <p className="tabular text-sm text-ink-soft">{f.day}</p>
                     </div>
                     <p className="tabular font-mono text-lg font-semibold">{money(f.amount)}</p>
                   </div>
-                  <ul className="mt-2 list-disc pl-5 text-sm">
+                  <ul className="mt-2 list-disc ps-5 text-sm">
                     {f.reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
+                      <li key={reason.text}>{explain(reason)}</li>
                     ))}
                   </ul>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <Badge tone={known.has(f.id) ? "ok" : f.urgent ? "danger" : "warn"}>
-                      {known.has(f.id) ? "You recognise it" : f.urgent ? "Check this first" : "Worth a look"}
+                      {known.has(f.id) ? t("You recognise it") : f.urgent ? t("Check this first") : t("Worth a look")}
                     </Badge>
                     <Button
                       aria-pressed={known.has(f.id)}
@@ -204,28 +242,29 @@ export default function CheckPage() {
                         setKnown(next);
                       }}
                     >
-                      {known.has(f.id) ? "Undo" : "I recognise this"}
+                      {known.has(f.id) ? t("Undo") : t("I recognise this")}
                     </Button>
                   </div>
                 </li>
               ))}
             </ul>
 
-            <Card title="If you do not recognise a charge">
-              <ol className="list-decimal space-y-1 pl-5 text-sm">
-                <li>Call the number on the back of your card, or your bank's fraud line.</li>
-                <li>Freeze or block the card, in the app if you can.</li>
-                <li>Dispute the charge. Banks set a time limit, so do not wait.</li>
-                <li>Change the password of the shop or account involved.</li>
+            <Card title={t("If you do not recognise a charge")}>
+              <ol className="list-decimal space-y-1 ps-5 text-sm">
+                <li>{t("Call the number on the back of your card, or your bank's fraud line.")}</li>
+                <li>{t("Freeze or block the card, in the app if you can.")}</li>
+                <li>{t("Dispute the charge. Banks set a time limit, so do not wait.")}</li>
+                <li>{t("Change the password of the shop or account involved.")}</li>
               </ol>
             </Card>
           </>
         )}
 
         <footer className="border-t border-line pt-4 text-xs text-ink-soft">
-          This finds payments that are unusual for you. It cannot know they are fraud, it can miss fraud, and it is not advice from
-          your bank. The model learned from simulated card histories: there it found {percent(model.metrics.shown.recall)} of fraud,
-          and {percent(model.metrics.shown.precision)} of what it flagged was fraud. Real statements will differ.
+          {t("This finds payments that are unusual for you. It cannot know they are fraud, it can miss fraud, and it is not advice from your bank. The model learned from simulated card histories: there it found {recall} of fraud, and {precision} of what it flagged was fraud. Real statements will differ.", {
+            recall: percent(model.metrics.shown.recall, 0),
+            precision: percent(model.metrics.shown.precision, 0),
+          })}
         </footer>
       </main>
     </div>

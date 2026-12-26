@@ -6,6 +6,7 @@ import App from "./App";
 import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
 import "./index.css";
+import { preferredLanguage, setLanguage } from "./i18n";
 
 const queries = new QueryClient({
   defaultOptions: {
@@ -17,14 +18,16 @@ const queries = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queries}>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
+void setLanguage(preferredLanguage()).finally(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queries}>
+        <BrowserRouter>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 );

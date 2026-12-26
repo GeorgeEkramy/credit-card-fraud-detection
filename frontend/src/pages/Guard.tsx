@@ -4,47 +4,59 @@ import { type FormEvent, useState } from "react";
 import { get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { countryOptions, currencyOptions, typical } from "../lib/countries";
-import { dateTime, inCurrency, localNow, percent, risk } from "../lib/format";
+import { compactMoney, dateTime, inCurrency, localNow, percent, risk } from "../lib/format";
 import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolicy } from "../lib/types";
 import { Contributions } from "../components/Prediction";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Select, Stat, Table } from "../components/ui";
+import { locale, msg, t, useLanguage } from "../i18n";
 
-const CATEGORIES = [
-  "entertainment", "food_dining", "gas_transport", "grocery_net", "grocery_pos", "health_fitness", "home",
-  "kids_pets", "misc_net", "misc_pos", "personal_care", "shopping_net", "shopping_pos", "travel",
-];
-const categoryName = (code: string) => code.replace(/_net$/, " (online)").replace(/_pos$/, " (in person)").replace("_", " and ");
+const CATEGORY_NAMES: Record<string, string> = {
+  entertainment: msg("Entertainment"),
+  food_dining: msg("Food and dining"),
+  gas_transport: msg("Fuel and transport"),
+  grocery_net: msg("Groceries (online)"),
+  grocery_pos: msg("Groceries (in person)"),
+  health_fitness: msg("Health and fitness"),
+  home: msg("Home"),
+  kids_pets: msg("Children and pets"),
+  misc_net: msg("Other (online)"),
+  misc_pos: msg("Other (in person)"),
+  personal_care: msg("Personal care"),
+  shopping_net: msg("Shopping (online)"),
+  shopping_pos: msg("Shopping (in person)"),
+  travel: msg("Travel"),
+};
 
 const REASONS: Record<string, string> = {
-  amount: "Amount",
-  category: "Kind of purchase",
-  hour: "Time of day",
-  weekday: "Day of the week",
-  history_size: "Earlier payments on this card",
-  amount_vs_usual: "Amount against this card's usual",
-  amount_z: "How unusual the amount is",
-  amount_vs_largest: "Amount against this card's largest",
-  amount_vs_category: "Amount against usual for this kind",
-  category_share: "How often the card buys this kind",
-  merchant_seen: "Merchant used before",
-  hours_since_last: "Time since the last payment",
-  count_1h: "Payments in the last hour",
-  count_24h: "Payments in the last day",
-  spend_24h: "Spent in the last day",
-  count_7d: "Payments in the last week",
-  large_24h: "Large payments in the last day",
+  amount: msg("Amount"),
+  category: msg("Kind of purchase"),
+  hour: msg("Time of day"),
+  weekday: msg("Day of the week"),
+  history_size: msg("Earlier payments on this card"),
+  amount_vs_usual: msg("Amount against this card's usual"),
+  amount_z: msg("How unusual the amount is"),
+  amount_vs_largest: msg("Amount against this card's largest"),
+  amount_vs_category: msg("Amount against usual for this kind"),
+  category_share: msg("How often the card buys this kind"),
+  merchant_seen: msg("Merchant used before"),
+  hours_since_last: msg("Time since the last payment"),
+  count_1h: msg("Payments in the last hour"),
+  count_24h: msg("Payments in the last day"),
+  spend_24h: msg("Spent in the last day"),
+  count_7d: msg("Payments in the last week"),
+  large_24h: msg("Large payments in the last day"),
 };
 
 const TONE = { approve: "ok", review: "warn", block: "danger" } as const;
-const VERB: Record<GuardAction, string> = { approve: "Approve", review: "Send to review", block: "Block" };
+const VERB: Record<GuardAction, string> = { approve: msg("Approve"), review: msg("Send to review"), block: msg("Block") };
 type Cost = "gross_margin" | "dispute_fee" | "operations_overhead" | "churn_penalty" | "review_cost";
 // `dollars` is the usual figure in the United States; other countries get the equivalent in their own money.
 const COSTS: { key: Cost; label: string; hint?: string; dollars?: number }[] = [
-  { key: "gross_margin", label: "Gross margin", hint: "0.4 means 40% of a sale is profit" },
-  { key: "dispute_fee", label: "Dispute fee per chargeback", dollars: 30 },
-  { key: "operations_overhead", label: "Staff cost per chargeback", dollars: 50 },
-  { key: "churn_penalty", label: "Loss from upsetting a good customer", dollars: 15 },
-  { key: "review_cost", label: "Cost of one manual review", dollars: 4 },
+  { key: "gross_margin", label: msg("Gross margin"), hint: msg("0.4 means 40% of a sale is profit") },
+  { key: "dispute_fee", label: msg("Dispute fee per chargeback"), dollars: 30 },
+  { key: "operations_overhead", label: msg("Staff cost per chargeback"), dollars: 50 },
+  { key: "churn_penalty", label: msg("Loss from upsetting a good customer"), dollars: 15 },
+  { key: "review_cost", label: msg("Cost of one manual review"), dollars: 4 },
 ];
 
 const HOUR = 3_600_000;
@@ -67,6 +79,7 @@ async function exampleCard({ country, currency }: GuardPolicy): Promise<string> 
 }
 
 export default function Guard() {
+  const language = useLanguage();
   const queries = useQueryClient();
   const policy = useQuery({ queryKey: ["guard-policy"], queryFn: () => get<GuardOutcome>("/guard/policy") });
   const recent = useQuery({ queryKey: ["guard-recent"], queryFn: () => get<GuardDecision[]>("/guard/recent?limit=10") });
@@ -87,7 +100,7 @@ export default function Guard() {
     },
   });
 
-  if (policy.isPending) return <Loading label="Loading the guard" />;
+  if (policy.isPending) return <Loading label={t("Loading the guard")} />;
   if (policy.isError) return <ErrorNote error={policy.error} onRetry={() => void policy.refetch()} />;
 
   const edit = (name: keyof typeof form) => (event: { target: { value: string } }) =>
@@ -102,74 +115,74 @@ export default function Guard() {
 
   return (
     <>
-      <PageHeader title="Live guard" subtitle="Approve, review or block a payment from what the card did before" />
+      <PageHeader title={t("Live guard")} subtitle={t("Approve, review or block a payment from what the card did before")} />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card title="Payment" hint="Never enter a card number. Use the token your system already has.">
+        <Card title={t("Payment")} hint={t("Never enter a card number. Use the token your system already has.")}>
           <Button onClick={() => example.mutate(policy.data.policy)} busy={example.isPending} className="mb-4">
-            Make an example card
+            {t("Make an example card")}
           </Button>
           {example.isError && <ErrorNote error={example.error} />}
           <form onSubmit={submit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Card token" required maxLength={64} pattern="[A-Za-z0-9_\-]+" autoComplete="off" value={form.card_id} onChange={edit("card_id")} />
-              <Field label="Amount" type="number" min="0.01" step="any" required value={form.amount} onChange={edit("amount")} />
-              <Select label="Currency" value={chosen} onChange={edit("currency")}>
-                {currencyOptions(country).map(({ code, name }) => (
+              <Field label={t("Card token")} required maxLength={64} pattern="[A-Za-z0-9_\-]+" autoComplete="off" value={form.card_id} onChange={edit("card_id")} />
+              <Field label={t("Amount")} type="number" min="0.01" step="any" required value={form.amount} onChange={edit("amount")} />
+              <Select label={t("Currency")} value={chosen} onChange={edit("currency")}>
+                {currencyOptions(country, language).map(({ code, name }) => (
                   <option key={code} value={code}>
                     {name}
                   </option>
                 ))}
               </Select>
-              <Field label="Merchant" required maxLength={100} value={form.merchant} onChange={edit("merchant")} />
-              <Select label="Kind of purchase" value={form.category} onChange={edit("category")}>
-                <option value="">Not known</option>
-                {CATEGORIES.map((code) => (
+              <Field label={t("Merchant")} required maxLength={100} value={form.merchant} onChange={edit("merchant")} />
+              <Select label={t("Kind of purchase")} value={form.category} onChange={edit("category")}>
+                <option value="">{t("Not known")}</option>
+                {Object.entries(CATEGORY_NAMES).map(([code, name]) => (
                   <option key={code} value={code}>
-                    {categoryName(code)}
+                    {t(name)}
                   </option>
                 ))}
               </Select>
             </div>
             {decide.isError && <ErrorNote error={decide.error} />}
             <Button type="submit" variant="primary" busy={decide.isPending} className="w-full">
-              Decide
+              {t("Decide")}
             </Button>
           </form>
         </Card>
-        <Card title="Decision">
+        <Card title={t("Decision")}>
           <div aria-live="polite">
             {result ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="tabular font-mono text-4xl font-semibold">{risk(result.probability)}</span>
-                  <Badge tone={TONE[result.action]}>{VERB[result.action]}</Badge>
+                  <Badge tone={TONE[result.action]}>{t(VERB[result.action])}</Badge>
                 </div>
                 <p className="text-sm text-ink-soft">
-                  Chance of fraud. This card had {result.history_size} earlier payments in the last 60 days.
+                  {t("Chance of fraud. Earlier payments on this card in the last 60 days: {count}.", { count: result.history_size })}
                 </p>
-                <div>
-                  <h3 className="text-sm font-semibold">Expected cost of each choice</h3>
-                  <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="@container">
+                  <h3 className="text-sm font-semibold">{t("Expected cost of each choice")}</h3>
+                  <dl className="mt-2 grid gap-2 text-center @sm:grid-cols-3">
                     {(Object.keys(VERB) as GuardAction[]).map((action) => (
-                      <div key={action} className={`rounded-lg border p-2 ${action === result.action ? "border-2 border-brand" : "border-line"}`}>
-                        <dt className="text-sm">{VERB[action]}</dt>
-                        <dd className="tabular font-mono font-semibold break-words">{inCurrency(result.expected_costs[action], currency)}</dd>
+                      <div key={action} className={`flex flex-wrap items-center justify-between gap-x-2 rounded-lg border p-2 @sm:block ${action === result.action ? "border-2 border-brand" : "border-line"}`}>
+                        <dt className="text-sm">{t(VERB[action])}</dt>
+                        <dd className="tabular font-mono font-semibold wrap-anywhere">{inCurrency(result.expected_costs[action], currency)}</dd>
                       </div>
                     ))}
                   </dl>
                 </div>
-                <Contributions items={result.reasons} label={(feature) => REASONS[feature] ?? feature} />
+                <Contributions items={result.reasons} label={(feature) => t(REASONS[feature] ?? feature)} />
               </div>
             ) : (
-              <Empty title="No decision yet">Make an example card, then press “Decide”.</Empty>
+              <Empty title={t("No decision yet")}>{t("Make an example card, then press “Decide”.")}</Empty>
             )}
           </div>
         </Card>
       </div>
 
-      <Card title="Recent decisions" className="mt-4">
+      <Card title={t("Recent decisions")} className="mt-4">
         {recent.data?.length ? (
-          <Table caption="Recent decisions" head={["When", "Card", "Merchant", "Amount", "Risk", "Decision"]}>
+          <Table caption={t("Recent decisions")} head={[t("When"), t("Card"), t("Merchant"), t("Amount"), t("Risk"), t("Decision")]}>
             {recent.data.map((row) => (
               <tr key={row.id}>
                 <td className="whitespace-nowrap">{dateTime(row.at)}</td>
@@ -178,13 +191,13 @@ export default function Guard() {
                 <td className="whitespace-nowrap">{inCurrency(row.amount, row.currency || currency)}</td>
                 <td>{risk(row.probability)}</td>
                 <td>
-                  <Badge tone={TONE[row.action]}>{VERB[row.action]}</Badge>
+                  <Badge tone={TONE[row.action]}>{t(VERB[row.action])}</Badge>
                 </td>
               </tr>
             ))}
           </Table>
         ) : (
-          <Empty title="Nothing decided yet" />
+          <Empty title={t("Nothing decided yet")} />
         )}
       </Card>
 
@@ -194,6 +207,7 @@ export default function Guard() {
 }
 
 function CostPolicy({ saved }: { saved: GuardOutcome }) {
+  const language = useLanguage();
   const { session } = useAuth();
   const queries = useQueryClient();
   const [draft, setDraft] = useState(() => ({
@@ -224,11 +238,10 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
   });
   const shown = preview.data ?? save.data ?? saved;
   const { outcome } = shown;
-  const compact = (value: number) =>
-    new Intl.NumberFormat("en-IE", { style: "currency", currency: shown.policy.currency, notation: "compact" }).format(value);
+  const compact = (value: number) => compactMoney(value, shown.policy.currency);
 
   return (
-    <Card title="What a mistake costs" hint="The guard picks whichever choice is expected to cost least." className="mt-4">
+    <Card title={t("What a mistake costs")} hint={t("The guard picks whichever choice is expected to cost least.")} className="mt-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -237,53 +250,52 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
         className="space-y-4"
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Select label="Country of your cardholders" value={country} onChange={(event) => move(event.target.value)}>
-            {countryOptions().map(({ code, name }) => (
+          <Select label={t("Country of your cardholders")} value={country} onChange={(event) => move(event.target.value)}>
+            {countryOptions(language).map(({ code, name }) => (
               <option key={code} value={code}>
                 {name}
               </option>
             ))}
           </Select>
-          <Select label="Currency of these costs" value={String(draft.currency)} onChange={(event) => move(country, event.target.value)}>
-            {currencyOptions(country).map(({ code, name }) => (
+          <Select label={t("Currency of these costs")} value={String(draft.currency)} onChange={(event) => move(country, event.target.value)}>
+            {currencyOptions(country, language).map(({ code, name }) => (
               <option key={code} value={code}>
                 {name}
               </option>
             ))}
           </Select>
           {COSTS.map(({ key, label, hint }) => (
-            <Field key={key} label={label} hint={hint} type="number" min="0" max={key === "gross_margin" ? 1 : undefined} step="any" required
+            <Field key={key} label={t(label)} hint={hint && t(hint)} type="number" min="0" max={key === "gross_margin" ? 1 : undefined} step="any" required
               value={String(draft[key])} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
           ))}
         </div>
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" className="size-5" checked={Boolean(draft.card_issuer)}
             onChange={(event) => setDraft({ ...draft, card_issuer: event.target.checked })} />
-          I am the card issuer (a missed fraud costs the whole amount, not only the goods)
+          {t("I am the card issuer (a missed fraud costs the whole amount, not only the goods)")}
         </label>
         {(preview.isError || save.isError) && <ErrorNote error={preview.error ?? save.error} />}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" busy={preview.isPending}>
-            Try these costs
+            {t("Try these costs")}
           </Button>
           {session?.role === "admin" && (
             <Button busy={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: () => preview.reset() })}>
-              Save for everyone
+              {t("Save for everyone")}
             </Button>
           )}
         </div>
       </form>
       <div role="status" className="mt-4 grid gap-3 min-[26rem]:grid-cols-2 lg:grid-cols-3">
-        <Stat label="Total cost with the guard" value={compact(outcome.cost)} />
-        <Stat label="Total cost approving everything" value={compact(outcome.cost_approving_everything)} />
-        <Stat label="Fraud caught" value={percent(outcome.recall)} />
-        <Stat label="Alerts that were fraud" value={percent(outcome.precision)} />
-        <Stat label="Sent to review" value={percent(outcome.review_share, 2)} />
-        <Stat label="Blocked" value={percent(outcome.block_share, 2)} />
+        <Stat label={t("Total cost with the guard")} value={compact(outcome.cost)} />
+        <Stat label={t("Total cost approving everything")} value={compact(outcome.cost_approving_everything)} />
+        <Stat label={t("Fraud caught")} value={percent(outcome.recall)} />
+        <Stat label={t("Alerts that were fraud")} value={percent(outcome.precision)} />
+        <Stat label={t("Sent to review")} value={percent(outcome.review_share, 2)} />
+        <Stat label={t("Blocked")} value={percent(outcome.block_share, 2)} />
       </div>
       <p className="mt-3 text-sm text-ink-soft">
-        Measured on {shown.payments.toLocaleString("en-IE")} simulated payments the model never saw, assuming a reviewer always decides
-        correctly. Your own traffic will differ.
+        {t("Measured on {count} simulated payments the model never saw, assuming a reviewer always decides correctly. Your own traffic will differ.", { count: shown.payments.toLocaleString(locale()) })}
       </p>
     </Card>
   );

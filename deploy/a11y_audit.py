@@ -1,5 +1,6 @@
 """Audit every page in a real browser: axe rules for WCAG 2.2 A, AA and AAA, plus what axe cannot see
-(reflow at 320px, 44px targets, focus that is visible and not covered).
+(reflow at 320px, 44px targets, focus that is visible and not covered). English in both themes, then Arabic,
+which reads right to left.
 
 usage: FRAUD_ADMIN_PASSWORD=... python deploy/a11y_audit.py BASE_URL path/to/axe.min.js [--channel msedge]
 
@@ -7,14 +8,18 @@ An automated audit cannot prove conformance. It does not replace testing with a 
 """
 
 import argparse
+import json
 import os
 import re
 import sys
+from collections.abc import Callable
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
 TAGS = ["wcag2a", "wcag2aa", "wcag2aaa", "wcag21a", "wcag21aa", "wcag22aa"]
 SIZES = {"desktop": (1280, 900), "phone": (320, 640)}
+LOCALES = Path(__file__).parents[1] / "frontend/src/i18n/locales"
 
 AXE = """async (tags) => {
   const rules = { "color-contrast-enhanced": { enabled: true }, "target-size": { enabled: true } };
@@ -97,46 +102,50 @@ class Audit:
                 self.add(problem, where)
 
 
-def statement_page(audit: Audit, page, base: str, label: str) -> None:
+Say = Callable[[str], str]  # the English text of a control, to what the page shows
+
+
+def statement_page(audit: Audit, page, base: str, label: str, say: Say) -> None:
     page.goto(f"{base}/check.html")
     audit.check(page, f"{label} statement")
-    page.get_by_role("button", name="Try an example").click()
+    page.get_by_role("button", name=say("Try an example")).click()
     audit.check(page, f"{label} statement results")
     page.locator("summary").click()
-    page.get_by_role("button", name="I recognise this").first.click()
+    page.get_by_role("button", name=say("I recognise this")).first.click()
     audit.check(page, f"{label} statement columns")
     audit.walk_focus(page, f"{label} statement focus")
 
 
-def console(audit: Audit, page, base: str, label: str, password: str) -> None:
+def console(audit: Audit, page, base: str, label: str, say: Say, password: str) -> None:
     page.goto(f"{base}/")
     audit.check(page, f"{label} sign in")
-    page.get_by_label("Username").fill("admin")
-    page.get_by_label("Password", exact=True).fill(password)
-    page.get_by_role("button", name="Sign in").click()
-    page.get_by_role("heading", name="Overview").wait_for()
+    page.get_by_label(say("Username")).fill("admin")
+    page.get_by_label(say("Password"), exact=True).fill(password)
+    page.get_by_role("button", name=say("Sign in")).click()
+    page.get_by_role("heading", name=say("Overview")).wait_for()
     audit.check(page, f"{label} overview")
     audit.walk_focus(page, f"{label} overview focus")
 
     for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Admin"]:
-        page.get_by_role("link", name=name).click()
+        page.get_by_role("link", name=say(name)).click()
         page.get_by_role("heading", level=1).wait_for()
         audit.check(page, f"{label} {name.lower()}")
         if name == "Score":
-            page.get_by_role("button", name="Fraud example").click()
-            page.get_by_role("button", name="Score transaction").click()
+            page.get_by_role("button", name=say("Fraud example")).click()
+            page.get_by_role("button", name=say("Score transaction")).click()
             page.get_by_role("meter").wait_for()
             audit.check(page, f"{label} score result")
             audit.walk_focus(page, f"{label} score focus")
         if name == "Guard":
-            page.get_by_role("button", name="Make an example card").click()
-            expect(page.get_by_label("Card token")).to_have_value(re.compile("^demo-"))
-            page.get_by_role("button", name="Decide").click()
-            page.get_by_text("Expected cost of each choice").wait_for()
+            page.get_by_role("button", name=say("Make an example card")).click()
+            expect(page.get_by_label(say("Card token"))).to_have_value(re.compile("^demo-"))
+            page.get_by_role("button", name=say("Decide")).click()
+            page.get_by_text(say("Expected cost of each choice")).wait_for()
             audit.check(page, f"{label} guard decision")
             audit.walk_focus(page, f"{label} guard focus")
-        if name == "History" and page.get_by_role("button", name="Open transaction").count():
-            page.get_by_role("button", name="Open transaction").first.click()
+        opener = say("Open transaction {id}").removesuffix("{id}").strip()
+        if name == "History" and page.get_by_role("button", name=opener).count():
+            page.get_by_role("button", name=opener).first.click()
             page.get_by_role("dialog").wait_for()
             audit.check(page, f"{label} transaction detail")
             page.keyboard.press("Escape")
@@ -152,19 +161,29 @@ def main() -> int:
     audit = Audit(args.axe)
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=args.channel)
-        for scheme in ("light", "dark"):
-            for size, (width, height) in SIZES.items():
-                # The site's policy blocks injected scripts, so it is bypassed to load the audit tool.
-                context = browser.new_context(
-                    viewport={"width": width, "height": height},
-                    color_scheme=scheme,
-                    reduced_motion="reduce",
-                    bypass_csp=True,
-                )
-                page = context.new_page()
-                statement_page(audit, page, base, f"{scheme}/{size}")
-                console(audit, page, base, f"{scheme}/{size}", os.environ["FRAUD_ADMIN_PASSWORD"])
-                context.close()
+        runs = [(scheme, size, "en") for scheme in ("light", "dark") for size in SIZES]
+        runs += [("light", "desktop", "ar"), ("dark", "phone", "ar")]
+        for scheme, size, language in runs:
+            width, height = SIZES[size]
+            # The site's policy blocks injected scripts, so it is bypassed to load the audit tool.
+            context = browser.new_context(
+                viewport={"width": width, "height": height},
+                color_scheme=scheme,
+                reduced_motion="reduce",
+                bypass_csp=True,
+            )
+            context.add_init_script(f"localStorage.setItem('language', '{language}')")
+            words = (
+                {}
+                if language == "en"
+                else json.loads((LOCALES / f"{language}.json").read_text(encoding="utf-8"))
+            )
+            say = lambda text, words=words: words.get(text, text)  # noqa: E731
+            label = f"{language}/{scheme}/{size}"
+            page = context.new_page()
+            statement_page(audit, page, base, label, say)
+            console(audit, page, base, label, say, os.environ["FRAUD_ADMIN_PASSWORD"])
+            context.close()
         browser.close()
 
     for problem, seen in sorted(audit.problems.items()):

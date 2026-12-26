@@ -6,6 +6,7 @@ import { useModel, useSamples } from "../lib/queries";
 import type { Prediction, Sample, Transaction } from "../lib/types";
 import { PredictionDetail } from "../components/Prediction";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader } from "../components/ui";
+import { t } from "../i18n";
 
 export default function Score() {
   const model = useModel();
@@ -25,7 +26,7 @@ export default function Score() {
     },
   });
 
-  if (model.isPending) return <Loading label="Loading model" />;
+  if (model.isPending) return <Loading label={t("Loading model")} />;
   if (model.isError) return <ErrorNote error={model.error} onRetry={() => void model.refetch()} />;
 
   const inputs = model.data.inputs;
@@ -54,33 +55,33 @@ export default function Score() {
 
   return (
     <>
-      <PageHeader title="Score a transaction" subtitle="See the decision and the reasons behind it" />
+      <PageHeader title={t("Score a transaction")} subtitle={t("See the decision and the reasons behind it")} />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card title="Transaction" hint="Load a real held-out example, or type values yourself.">
+        <Card title={t("Transaction")} hint={t("Load a real held-out example, or type values yourself.")}>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Button onClick={() => load(0)} disabled={!samples.data?.length}>
-              <Shuffle aria-hidden className="size-4" /> Legitimate example
+              <Shuffle aria-hidden className="size-4" /> {t("Legitimate example")}
             </Button>
             <Button onClick={() => load(1)} disabled={!samples.data?.length}>
-              <Shuffle aria-hidden className="size-4" /> Fraud example
+              <Shuffle aria-hidden className="size-4" /> {t("Fraud example")}
             </Button>
-            {truth !== null && <Badge tone={truth ? "danger" : "ok"}>Loaded: actually {truth ? "fraud" : "legitimate"}</Badge>}
+            {truth !== null && <Badge tone={truth ? "danger" : "ok"}>{truth ? t("Loaded: actually fraud") : t("Loaded: actually legitimate")}</Badge>}
           </div>
           <form onSubmit={submit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Amount (EUR)" type="number" min={0} step="any" required value={valueOf("Amount")} onChange={edit("Amount")} />
-              <Field label="Time (seconds)" type="number" min={0} step="any" required hint="Since the first transaction" value={valueOf("Time")} onChange={edit("Time")} />
+              <Field label={t("Amount (EUR)")} type="number" min={0} step="any" required value={valueOf("Amount")} onChange={edit("Amount")} />
+              <Field label={t("Time (seconds)")} type="number" min={0} step="any" required hint={t("Since the first transaction")} value={valueOf("Time")} onChange={edit("Time")} />
             </div>
             <Field
-              label="Reference (optional)"
-              hint="Letters, numbers, spaces, dot, dash, underscore"
+              label={t("Reference (optional)")}
+              hint={t("Letters, numbers, spaces, dot, dash, underscore")}
               maxLength={64}
               pattern="[A-Za-z0-9 _.\-]*"
               value={reference}
               onChange={(event) => setReference(event.target.value)}
             />
             <details className="rounded-lg border border-line p-3">
-              <summary className="text-sm font-medium">Anonymised components ({hidden.length})</summary>
+              <summary className="text-sm font-medium">{t("Anonymised components ({count})", { count: hidden.length })}</summary>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {hidden.map((name) => (
                   <Field key={name} label={name} type="number" step="any" required value={valueOf(name)} onChange={edit(name)} />
@@ -89,15 +90,15 @@ export default function Score() {
             </details>
             {score.isError && <ErrorNote error={score.error} />}
             <Button type="submit" variant="primary" busy={score.isPending} className="w-full">
-              Score transaction
+              {t("Score transaction")}
             </Button>
           </form>
         </Card>
-        <Card title="Decision">
+        <Card title={t("Decision")}>
           {result ? (
             <PredictionDetail prediction={result} onReviewed={setResult} />
           ) : (
-            <Empty title="Nothing scored yet">Load an example and press “Score transaction”.</Empty>
+            <Empty title={t("Nothing scored yet")}>{t("Load an example and press “Score transaction”.")}</Empty>
           )}
         </Card>
       </div>

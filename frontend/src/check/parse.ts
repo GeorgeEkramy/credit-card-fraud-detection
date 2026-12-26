@@ -2,14 +2,23 @@
 import type { Payment } from "./engine";
 
 export type Columns = { date: number; description: number; amount: number };
-export type Options = Columns & { dayFirst: boolean; spending: "negative" | "positive" };
+export type Options = Columns & { dayFirst: boolean; decimalComma: boolean; spending: "negative" | "positive" };
+/** How a country writes, used only where the file itself does not settle it. */
+export type Habits = { day_first: boolean; decimal_comma: boolean };
 export type Statement = { header: string[]; rows: string[][] };
 export type Entry = Payment & { day: string };
 
 export const MAX_ROWS = 20_000;
 
+/** Arabic-Indic and Persian digits, and the Arabic decimal and thousands marks, as the usual ones. */
+const westernDigits = (text: string) =>
+  text
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) % 16))
+    .replaceAll("\u066B", ".")
+    .replaceAll("\u066C", "");
+
 export function parseCsv(text: string): Statement {
-  const clean = text.replace(/^\uFEFF/, "");
+  const clean = westernDigits(text.replace(/^\uFEFF/, ""));
   const firstLine = clean.slice(0, clean.indexOf("\n") + 1 || undefined);
   const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0]!;
   const rows: string[][] = [];
@@ -38,16 +47,18 @@ export function parseCsv(text: string): Statement {
 }
 
 /** "1,234.56", "1.234,56", "-45", "(45.00)", "EGP 45", "45.00 DR". Null when there is no number. */
-export function parseAmount(raw: string): number | null {
+export function parseAmount(raw: string, decimalComma = false): number | null {
   const negative = /^\s*\(.*\)\s*$/.test(raw) || /-/.test(raw) || /\bDR\b/i.test(raw);
   let digits = raw.replace(/[^\d.,]/g, "").replace(/^[.,]+|[.,]+$/g, "");
   if (!/\d/.test(digits)) return null;
   const comma = digits.lastIndexOf(",");
   const dot = digits.lastIndexOf(".");
-  const commaIsDecimal = comma > dot && (dot >= 0 || /^\d+,\d{1,2}$/.test(digits));
+  const commaIsDecimal = comma > dot && (dot >= 0 || (decimalComma ? /^\d+,\d+$/ : /^\d+,\d{1,2}$/).test(digits));
   if (commaIsDecimal) digits = digits.replaceAll(".", "").replace(",", ".");
   else digits = digits.replaceAll(",", "");
-  if (digits.split(".").length > 2) digits = digits.replaceAll(".", "");
+  // "1.234" is a thousand where the comma marks decimals, and a little over one where the dot does.
+  const grouped = digits.split(".").length > 2 || (decimalComma && comma < 0 && /^\d{1,3}\.\d{3}$/.test(digits));
+  if (grouped) digits = digits.replaceAll(".", "");
   const value = Number(digits);
   return Number.isFinite(value) ? (negative ? -value : value) : null;
 }
@@ -78,17 +89,17 @@ export function parseDate(raw: string, dayFirst: boolean): { time: number; hasTi
   return { time, hasTime: Boolean(clock) };
 }
 
-/** 13/02 can only be day first; 02/13 only month first. Undecided files are read day first. */
-export function looksDayFirst(values: string[]): boolean {
+/** 13/02 can only be day first; 02/13 only month first. Undecided files are read the country's way. */
+export function looksDayFirst(values: string[], otherwise = true): boolean {
   for (const value of values) {
     const match = /^\s*(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/.exec(value);
     if (match && Number(match[1]) > 12) return true;
     if (match && Number(match[2]) > 12) return false;
   }
-  return true;
+  return otherwise;
 }
 
-export function guessOptions({ header, rows }: Statement): Options {
+export function guessOptions({ header, rows }: Statement, habits?: Habits): Options {
   const sample = rows.slice(0, 50);
   const column = (i: number) => sample.map((r) => r[i] ?? "").filter(Boolean);
   const share = (i: number, test: (v: string) => boolean) => column(i).filter(test).length / (column(i).length || 1);
@@ -114,7 +125,8 @@ export function guessOptions({ header, rows }: Statement): Options {
     date,
     description,
     amount,
-    dayFirst: looksDayFirst(rows.map((r) => r[date] ?? "")),
+    dayFirst: looksDayFirst(rows.map((r) => r[date] ?? ""), habits?.day_first),
+    decimalComma: habits?.decimal_comma ?? false,
     spending: below > amounts.filter((a) => a > 0).length ? "negative" : "positive",
   };
 }
@@ -126,7 +138,7 @@ export function toPayments({ rows }: Statement, options: Options) {
   let timed = 0;
   for (const row of rows.slice(0, MAX_ROWS)) {
     const when = parseDate(row[options.date] ?? "", options.dayFirst);
-    const signed = parseAmount(row[options.amount] ?? "");
+    const signed = parseAmount(row[options.amount] ?? "", options.decimalComma);
     const spent = signed === null ? 0 : options.spending === "negative" ? -signed : signed;
     if (!when || spent <= 0) {
       skipped++;

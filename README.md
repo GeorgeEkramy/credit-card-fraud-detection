@@ -132,6 +132,17 @@ flagged was fraud. Real statements will differ, and it cannot know that a paymen
 [results and limits](docs/model-card.md#statement-checker-model). Run it with `npm run dev` in `frontend/` and open
 `/check.html`.
 
+## Ten languages
+
+The console and the statement page speak English, العربية, 简体中文, हिन्दी, Español, Français, Deutsch, Italiano,
+Português and Русский. Arabic is laid out right to left, while charts and score bars stay left to right. On the
+statement page you pick your bank's country, which settles how dates and numbers in the file are read; Arabic digits
+are understood. Each language is one JSON file in [`frontend/src/i18n/locales/`](frontend/src/i18n/locales/), loaded
+only when chosen, and a test fails if one misses a string.
+
+The translations were written with machine help and have **not yet been reviewed by native speakers**. Corrections
+are welcome: edit the JSON file.
+
 ## What is in it
 
 | Area | Highlights |
@@ -307,7 +318,7 @@ model files that are never unpickled, and card numbers refused by the real-time 
 Every pull request audits every page in a real browser: [axe](https://github.com/dequelabs/axe-core) rules for WCAG
 2.2 levels A, AA and AAA, no sideways scrolling at 320px, 44px touch targets and a focus outline that is never
 covered, in light and dark ([`a11y_audit.py`](deploy/a11y_audit.py)). Text keeps at least 7:1 contrast. A session
-lasts 7 days, so nobody loses work to a short time-out.
+lasts 7 days, so nobody loses work to a short time-out. The audit runs again in Arabic, right to left.
 
 An automated audit cannot prove conformance. The pages have not yet been tested with a screen reader by people who
 rely on one.

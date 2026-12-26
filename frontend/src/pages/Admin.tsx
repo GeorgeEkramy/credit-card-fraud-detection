@@ -4,6 +4,7 @@ import { get, post } from "../lib/api";
 import { dateTime } from "../lib/format";
 import type { AuditEvent, UserAccount } from "../lib/types";
 import { Badge, Button, Card, ErrorNote, Field, Loading, PageHeader, Select, Table } from "../components/ui";
+import { t } from "../i18n";
 
 export default function Admin() {
   const queries = useQueryClient();
@@ -26,40 +27,40 @@ export default function Admin() {
 
   return (
     <>
-      <PageHeader title="Administration" subtitle="Accounts and the audit trail" />
-      <div className="grid items-start gap-4 lg:grid-cols-[20rem_1fr]">
-        <Card title="New account">
+      <PageHeader title={t("Administration")} subtitle={t("Accounts and the audit trail")} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <Card title={t("New account")}>
           <form ref={form} onSubmit={submit} className="space-y-3">
-            <Field label="Username" name="username" required pattern="[A-Za-z0-9_.\-]{3,32}" hint="3-32 letters, numbers, _ . -" autoComplete="off" />
-            <Field label="Password" name="password" type="password" required minLength={12} maxLength={128} hint="At least 12 characters" autoComplete="new-password" />
-            <Select label="Role" name="role" defaultValue="analyst">
-              <option value="analyst">Analyst</option>
-              <option value="admin">Administrator</option>
+            <Field label={t("Username")} name="username" required pattern="[A-Za-z0-9_.\-]{3,32}" hint={t("3-32 letters, numbers, _ . -")} autoComplete="off" />
+            <Field label={t("Password")} name="password" type="password" required minLength={12} maxLength={128} hint={t("At least 12 characters")} autoComplete="new-password" />
+            <Select label={t("Role")} name="role" defaultValue="analyst">
+              <option value="analyst">{t("Analyst")}</option>
+              <option value="admin">{t("Administrator")}</option>
             </Select>
             {create.isError && <ErrorNote error={create.error} />}
             {create.isSuccess && (
               <p role="status" className="text-sm text-ok">
-                Account “{create.data.username}” created.
+                {t("Account “{name}” created.", { name: create.data.username })}
               </p>
             )}
             <Button type="submit" variant="primary" busy={create.isPending} className="w-full">
-              Create account
+              {t("Create account")}
             </Button>
           </form>
         </Card>
-        <Card title="Accounts">
+        <Card title={t("Accounts")}>
           {users.isPending ? (
             <Loading />
           ) : users.isError ? (
             <ErrorNote error={users.error} />
           ) : (
-            <Table caption="Accounts" head={["Username", "Role", "State"]}>
+            <Table caption={t("Accounts")} head={[t("Username"), t("Role"), t("State")]}>
               {users.data.map((u) => (
                 <tr key={u.id}>
                   <td>{u.username}</td>
-                  <td className="capitalize">{u.role}</td>
+                  <td>{u.role === "admin" ? t("Administrator") : t("Analyst")}</td>
                   <td>
-                    <Badge tone={u.active ? "ok" : "neutral"}>{u.active ? "Active" : "Disabled"}</Badge>
+                    <Badge tone={u.active ? "ok" : "neutral"}>{u.active ? t("Active") : t("Disabled")}</Badge>
                   </td>
                 </tr>
               ))}
@@ -67,13 +68,13 @@ export default function Admin() {
           )}
         </Card>
       </div>
-      <Card title="Audit trail" hint="The 100 most recent security-relevant events" className="mt-4">
+      <Card title={t("Audit trail")} hint={t("The 100 most recent security-relevant events")} className="mt-4">
         {audit.isPending ? (
           <Loading />
         ) : audit.isError ? (
           <ErrorNote error={audit.error} />
         ) : (
-          <Table caption="Audit events" head={["When", "Who", "Action", "Detail", "Address"]}>
+          <Table caption={t("Audit events")} head={[t("When"), t("Who"), t("Action"), t("Detail"), t("Address")]}>
             {audit.data.map((e, i) => (
               <tr key={`${e.at}-${i}`}>
                 <td className="whitespace-nowrap">{dateTime(e.at)}</td>

@@ -2,6 +2,7 @@
 import { AlertTriangle, CheckCircle2, Inbox, LoaderCircle, Moon, ShieldAlert, Sun } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useId, useState } from "react";
+import { LANGUAGES, type Language, setLanguage, t, useLanguage } from "../i18n";
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -29,9 +30,10 @@ export function Card({ title, hint, children, className }: { title?: string; hin
 
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="@container rounded-xl border border-line bg-surface p-4">
       <p className="text-sm text-ink-soft">{label}</p>
-      <p className="tabular mt-1 font-mono text-2xl font-semibold">{value}</p>
+      {/* The number shrinks with its card, so that a long sum of money still fits a narrow phone. */}
+      <p className="tabular mt-1 font-mono text-[clamp(1rem,14cqi,1.5rem)] font-semibold wrap-anywhere">{value}</p>
       {note && <p className="mt-1 text-xs text-ink-soft">{note}</p>}
     </div>
   );
@@ -112,7 +114,7 @@ export function Badge({ tone, children }: { tone: "danger" | "ok" | "warn" | "ne
   );
 }
 
-export function Loading({ label = "Loading" }: { label?: string }) {
+export function Loading({ label = t("Loading") }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-2 py-8 text-sm text-ink-soft">
       <LoaderCircle aria-hidden className="size-5 animate-spin" />
@@ -125,8 +127,8 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger bg-surface p-3 text-sm text-danger">
       <AlertTriangle aria-hidden className="size-5 shrink-0" />
-      <span className="flex-1">{error instanceof Error ? error.message : "Something went wrong"}</span>
-      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+      <span className="flex-1">{error instanceof Error ? t(error.message) : t("Something went wrong")}</span>
+      {onRetry && <Button onClick={onRetry}>{t("Try again")}</Button>}
     </div>
   );
 }
@@ -145,7 +147,7 @@ export function Table({ caption, head, children, className }: { caption: string;
   return (
     // Focusable so keyboard users can scroll a wide table.
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className={cx("w-full text-left text-sm [&_td]:px-3 [&_td]:py-2.5 [&_tbody_tr]:border-t [&_tbody_tr]:border-line", className)}>
+      <table className={cx("w-full text-start text-sm [&_td]:px-3 [&_td]:py-2.5 [&_tbody_tr]:border-t [&_tbody_tr]:border-line", className)}>
         <caption className="sr-only">{caption}</caption>
         <thead className="text-xs text-ink-soft uppercase">
           <tr>
@@ -171,13 +173,31 @@ export function Bar({ share, color }: { share: number; color: string }) {
   );
 }
 
+export function LanguagePicker({ className }: { className?: string }) {
+  const language = useLanguage();
+  return (
+    <select
+      aria-label={t("Language")}
+      value={language}
+      onChange={(event) => void setLanguage(event.target.value as Language)}
+      className={cx("min-h-11 rounded-lg border border-line bg-surface px-2 text-base sm:text-sm", className)}
+    >
+      {Object.entries(LANGUAGES).map(([code, name]) => (
+        <option key={code} value={code} lang={code}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function ThemeToggle() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
   const next = theme === "dark" ? "light" : "dark";
   return (
     <Button
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
+      aria-label={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}
+      title={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}
       className="min-w-11 px-0"
       onClick={() => {
         document.documentElement.dataset.theme = next;

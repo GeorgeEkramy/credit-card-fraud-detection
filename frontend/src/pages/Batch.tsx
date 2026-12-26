@@ -6,6 +6,7 @@ import { money, risk, whole } from "../lib/format";
 import { useSamples } from "../lib/queries";
 import type { BatchResult, Sample } from "../lib/types";
 import { Badge, Button, Card, cx, ErrorNote, Loading, PageHeader, Stat, Table } from "../components/ui";
+import { msg, t } from "../i18n";
 
 const MAX_BYTES = 2_000_000;
 
@@ -32,7 +33,7 @@ export default function Batch() {
   function send(file: File | undefined) {
     setProblem(null);
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem(new Error("The file is larger than 2 MB."));
+    if (file.size > MAX_BYTES) return setProblem(new Error(msg("The file is larger than 2 MB.")));
     upload.mutate(file);
   }
 
@@ -45,11 +46,11 @@ export default function Batch() {
   return (
     <>
       <PageHeader
-        title="Batch scoring"
-        subtitle="Upload a CSV (comma-separated values) file of up to 1,000 transactions; the riskiest come first"
+        title={t("Batch scoring")}
+        subtitle={t("Upload a CSV (comma-separated values) file of up to 1,000 transactions; the riskiest come first")}
         actions={
           <Button disabled={!samples.data?.length} onClick={() => saveFile(new Blob([toCsv(samples.data!)], { type: "text/csv" }), "example-transactions.csv")}>
-            <Download aria-hidden className="size-4" /> Example CSV
+            <Download aria-hidden className="size-4" /> {t("Example CSV")}
           </Button>
         }
       />
@@ -67,8 +68,8 @@ export default function Batch() {
           )}
         >
           <Upload aria-hidden className="size-8 text-ink-soft" />
-          <span className="font-medium">Choose a CSV file or drop it here</span>
-          <span className="text-sm text-ink-soft">Columns: Time, V1–V28, Amount</span>
+          <span className="font-medium">{t("Choose a CSV file or drop it here")}</span>
+          <span className="text-sm text-ink-soft">{t("Columns: Time, V1–V28, Amount")}</span>
           <input
             type="file"
             accept=".csv,text/csv"
@@ -82,30 +83,30 @@ export default function Batch() {
       </Card>
 
       <div className="mt-4 space-y-4">
-        {upload.isPending && <Loading label="Scoring" />}
+        {upload.isPending && <Loading label={t("Scoring")} />}
         {(problem ?? upload.error) && <ErrorNote error={problem ?? upload.error} />}
         {upload.data && (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Stat label="Transactions" value={whole(upload.data.total)} />
-              <Stat label="Flagged" value={whole(upload.data.flagged)} />
-              <Stat label="Flagged value" value={money(upload.data.items.reduce((sum, p) => sum + (p.flagged ? p.amount : 0), 0))} />
+              <Stat label={t("Transactions")} value={whole(upload.data.total)} />
+              <Stat label={t("Flagged")} value={whole(upload.data.flagged)} />
+              <Stat label={t("Flagged value")} value={money(upload.data.items.reduce((sum, p) => sum + (p.flagged ? p.amount : 0), 0))} />
             </div>
-            <Card title="Results">
-              <Table caption="Batch results, riskiest first" head={["Row", "Amount", "Probability", "Decision", "Main reason"]}>
+            <Card title={t("Results")}>
+              <Table caption={t("Batch results, riskiest first")} head={[t("Row"), t("Amount"), t("Probability"), t("Decision"), t("Main reason")]}>
                 {upload.data.items.slice(0, 200).map((p) => (
                   <tr key={p.id}>
                     <td>{p.reference}</td>
                     <td>{money(p.amount)}</td>
                     <td className="font-mono">{risk(p.probability)}</td>
                     <td>
-                      <Badge tone={p.flagged ? "danger" : "ok"}>{p.flagged ? "Flagged" : "Passed"}</Badge>
+                      <Badge tone={p.flagged ? "danger" : "ok"}>{p.flagged ? t("Flagged") : t("Passed")}</Badge>
                     </td>
                     <td className="font-mono text-xs">{p.contributions[0]?.feature ?? "—"}</td>
                   </tr>
                 ))}
               </Table>
-              {upload.data.total > 200 && <p className="mt-2 text-xs text-ink-soft">Showing the 200 riskiest. All rows are in History.</p>}
+              {upload.data.total > 200 && <p className="mt-2 text-xs text-ink-soft">{t("Showing the 200 riskiest. All rows are in History.")}</p>}
             </Card>
           </>
         )}
