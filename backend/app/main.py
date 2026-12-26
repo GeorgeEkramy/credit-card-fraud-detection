@@ -1,0 +1,96 @@
+"""Application factory: wire settings, infrastructure and routes together."""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse
+from prometheus_client import generate_latest
+from sqlalchemy.exc import IntegrityError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from . import bootstrap
+from .api.routes import admin, auth, health
+from .core.config import Settings, get_settings
+from .core.errors import AppError
+from .core.logging import configure_logging, request_id
+from .core.security import Argon2Hasher, TokenService
+from .infrastructure.db import build_sessions
+from .infrastructure.rate_limit import build_rate_limiter
+from .middleware import BodyLimitMiddleware, ObservabilityMiddleware, SecurityHeadersMiddleware
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        bootstrap.run(settings, app.state.sessions, app.state.hasher)
+        yield
+
+    app = FastAPI(
+        title="Fraud Detection API",
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url="/docs" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+        redoc_url=None,
+    )
+    app.state.settings = settings
+    app.state.sessions = build_sessions(settings.database_url)
+    app.state.hasher = Argon2Hasher()
+    app.state.tokens = TokenService(settings.jwt_secret.get_secret_value(), settings.access_token_minutes)
+    app.state.limiter = build_rate_limiter(settings.rate_limit_storage)
+
+    # Added innermost first: observability wraps everything, including rejections.
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
+    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.production)
+    app.add_middleware(ObservabilityMiddleware)
+
+    _add_error_handlers(app)
+    for router in (auth.router, admin.router):
+        app.include_router(router, prefix="/api/v1")
+    app.include_router(health.router)
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics() -> PlainTextResponse:
+        return PlainTextResponse(generate_latest())
+
+    return app
+
+
+def _add_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def app_error(_: Request, error: AppError):
+        return JSONResponse({"detail": error.detail}, error.status, error.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, error: RequestValidationError):
+        # Never echo the submitted values: they may hold passwords or script payloads.
+        problems = [
+            {"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]}
+            for e in error.errors()[:10]
+        ]
+        return JSONResponse({"detail": "Invalid input", "errors": problems}, 422)
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(_: Request, error: IntegrityError):
+        return JSONResponse({"detail": "Already exists"}, 409)
+
+    @app.exception_handler(Exception)
+    async def unexpected(_: Request, error: Exception):
+        logger.error("unhandled error", exc_info=error)
+        return JSONResponse({"detail": "Internal server error", "request_id": request_id.get()}, 500)
