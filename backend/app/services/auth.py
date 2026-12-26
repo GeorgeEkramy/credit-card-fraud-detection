@@ -1,0 +1,67 @@
+"""Login, session rotation and user management."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from ..core.errors import AuthenticationError, ConflictError
+from ..core.security import TokenService, new_refresh_token, token_digest
+from ..domain.entities import AuditEvent, Role, User
+from ..domain.ports import AuditLog, PasswordHasher, RefreshTokenStore, UserRepository
+
+
+@dataclass(frozen=True)
+class Session:
+    user: User
+    access_token: str
+    refresh_token: str
+
+
+class AuthService:
+    def __init__(
+        self,
+        users: UserRepository,
+        refresh_tokens: RefreshTokenStore,
+        hasher: PasswordHasher,
+        tokens: TokenService,
+        audit: AuditLog,
+        refresh_days: int,
+    ):
+        self._users, self._refresh, self._hasher = users, refresh_tokens, hasher
+        self._tokens, self._audit = tokens, audit
+        self._refresh_lifetime = timedelta(days=refresh_days)
+
+    def login(self, username: str, password: str, ip: str) -> Session:
+        user = self._users.get_by_username(username)
+        valid = self._hasher.verify(user.password_hash if user else None, password)
+        if not (valid and user and user.active):
+            self._audit.record(AuditEvent(username, "login_failed", ip=ip))
+            raise AuthenticationError("Incorrect username or password")
+        self._audit.record(AuditEvent(username, "login", ip=ip))
+        return self._open_session(user)
+
+    def refresh(self, refresh_token: str, ip: str) -> Session:
+        """Rotate: every refresh token works once. Reuse means it was stolen."""
+        user_id, reused = self._refresh.consume(token_digest(refresh_token))
+        user = self._users.get(user_id) if user_id is not None else None
+        if not user or not user.active:
+            raise AuthenticationError("Session expired")
+        if reused:
+            self._refresh.revoke_all(user.id)
+            self._audit.record(AuditEvent(user.username, "refresh_token_reuse", ip=ip))
+            raise AuthenticationError("Session expired")
+        return self._open_session(user)
+
+    def logout(self, refresh_token: str) -> None:
+        self._refresh.consume(token_digest(refresh_token))
+
+    def create_user(self, username: str, password: str, role: Role, actor: str) -> User:
+        if self._users.get_by_username(username):
+            raise ConflictError("Username is taken")
+        user = self._users.add(username, self._hasher.hash(password), role)
+        self._audit.record(AuditEvent(actor, "user_created", f"{username} ({role})"))
+        return user
+
+    def _open_session(self, user: User) -> Session:
+        refresh_token = new_refresh_token()
+        self._refresh.add(token_digest(refresh_token), user.id, datetime.now(UTC) + self._refresh_lifetime)
+        return Session(user, self._tokens.issue(user), refresh_token)
