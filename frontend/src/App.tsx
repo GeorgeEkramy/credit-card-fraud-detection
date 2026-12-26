@@ -4,6 +4,7 @@ import { useAuth } from "./lib/auth";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import Login from "./pages/Login";
+import { t, useLanguage } from "./i18n";
 
 // Pages load on demand so the sign-in screen stays small.
 const Overview = lazy(() => import("./pages/Overview"));
@@ -16,8 +17,9 @@ const Admin = lazy(() => import("./pages/Admin"));
 
 export default function App() {
   const { session, restoring } = useAuth();
+  useLanguage(); // every page renders again when it changes
 
-  if (restoring) return <Loading label="Restoring your session" />;
+  if (restoring) return <Loading label={t("Restoring your session")} />;
   if (!session) return <Login />;
 
   return (

@@ -6,7 +6,9 @@ export type Payment = { time: number; merchant: string; amount: number };
 type Split = [feature: number, threshold: number, missing: number, defaultLeft: number, left: number, right: number, value: number];
 export type TreeNode = [leaf: number] | Split;
 export type Model = { version: string; threshold: number; urgent: number; features: string[]; trees: TreeNode[][] };
-export type Result = { probability: number; rule: boolean; urgent: boolean; flagged: boolean; reasons: string[] };
+/** English text with {placeholders}, so that the page can translate it. */
+export type Reason = { text: string; values?: Record<string, number | string> };
+export type Result = { probability: number; rule: boolean; urgent: boolean; flagged: boolean; reasons: Reason[] };
 
 const HOUR = 3_600;
 const DAY = 86_400;
@@ -130,20 +132,19 @@ export function predict(model: Model, row: number[]): { probability: number; sha
   return { probability: 1 / (1 + Math.exp(-sum)), shares };
 }
 
-const money = (x: number) => x.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const times = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
 
 /** Billing mistakes that are facts, not guesses, so they need no model. Payments ordered by time. */
-function rules(payments: Payment[], usual: Habits): string[][] {
+function rules(payments: Payment[], usual: Habits): Reason[][] {
   const { amounts, merchants } = usual;
-  const reasons: string[][] = payments.map(() => []);
+  const reasons: Reason[][] = payments.map(() => []);
 
   for (const rows of merchants.values()) {
     // Charged twice within a day, but not a habit such as a daily ticket.
     for (const i of rows) {
       const same = rows.filter((j) => Math.abs(amounts[j]! - amounts[i]!) < 0.005);
       if (same.length === 2 && same[1] === i && payments[i]!.time - payments[same[0]!]!.time < DAY)
-        reasons[i]!.push("Possibly charged twice: the same amount to the same merchant within a day");
+        reasons[i]!.push({ text: "Possibly charged twice: the same amount to the same merchant within a day" });
     }
 
     // A monthly payment of a steady amount that just went up.
@@ -155,30 +156,33 @@ function rules(payments: Payment[], usual: Habits): string[][] {
     const latest = rows.at(-1)!;
     const before = rows.slice(0, -1).map((i) => amounts[i]!);
     if (monthly && Math.max(...before) <= 1.01 * Math.min(...before) && amounts[latest]! > 1.05 * before.at(-1)!)
-      reasons[latest]!.push(`This monthly payment went up from ${money(before.at(-1)!)} to ${money(amounts[latest]!)}`);
+      reasons[latest]!.push({
+        text: "This monthly payment went up from {before} to {after}",
+        values: { before: before.at(-1)!, after: amounts[latest]! },
+      });
   }
   return reasons;
 }
 
 /** Why the model is worried, in words, strongest first. Only says what the numbers actually show. */
-function explain(row: number[], shares: number[], payment: Payment, usual: Habits): string[] {
+function explain(row: number[], shares: number[], payment: Payment, usual: Habits): Reason[] {
   const [merchantCount, nearby, weekLarge, hour, repeat] = [row[3]!, row[5]!, row[15]!, row[10]!, row[11]!];
   const ratio = payment.amount / usual.typical;
-  const groups: [columns: number[], text: string | false][] = [
-    [[0, 1, 2, 4], ratio >= 1.5 && `${times(ratio)}× your typical payment`],
-    [[10], (hour >= 22 || hour <= 5) && `Made at night (${String(hour).padStart(2, "0")}:00)`],
-    [[3], merchantCount === 1 && "The only payment to this merchant in the statement"],
-    [[5, 6, 9, 12, 13], nearby >= 3 && `${nearby} other payments within a day of it`],
-    [[7, 8, 14, 15], weekLarge >= 1 && `${weekLarge} other large payment${weekLarge > 1 ? "s" : ""} the same week`],
-    [[11], repeat === 1 && "Same amount to the same merchant again"],
+  const groups: [columns: number[], reason: Reason | false][] = [
+    [[0, 1, 2, 4], ratio >= 1.5 && { text: "{times}× your typical payment", values: { times: times(ratio) } }],
+    [[10], (hour >= 22 || hour <= 5) && { text: "Made at night ({hour}:00)", values: { hour: String(hour).padStart(2, "0") } }],
+    [[3], merchantCount === 1 && { text: "The only payment to this merchant in the statement" }],
+    [[5, 6, 9, 12, 13], nearby >= 3 && { text: "{count} other payments within a day of it", values: { count: nearby } }],
+    [[7, 8, 14, 15], weekLarge >= 1 && { text: "Other large payments the same week: {count}", values: { count: weekLarge } }],
+    [[11], repeat === 1 && { text: "Same amount to the same merchant again" }],
   ];
   const found = groups
-    .map(([columns, text]) => ({ text, weight: columns.reduce((sum, c) => sum + shares[c]!, 0) }))
-    .filter((g): g is { text: string; weight: number } => Boolean(g.text) && g.weight > 0)
+    .map(([columns, reason]) => ({ reason, weight: columns.reduce((sum, c) => sum + shares[c]!, 0) }))
+    .filter((g): g is { reason: Reason; weight: number } => Boolean(g.reason) && g.weight > 0)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 3)
-    .map((g) => g.text);
-  return found.length ? found : ["An unusual mix of amount, timing and merchant for you"];
+    .map((g) => g.reason);
+  return found.length ? found : [{ text: "An unusual mix of amount, timing and merchant for you" }];
 }
 
 /** Results come back in the order the payments were given. */

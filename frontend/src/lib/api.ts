@@ -3,6 +3,7 @@
  * read it from storage; the refresh token is an HttpOnly cookie.
  */
 import type { Session } from "./types";
+import { msg, t } from "../i18n";
 
 const BASE = "/api/v1";
 const CSRF_HEADERS = { "X-Requested-With": "fraud-console" };
@@ -10,6 +11,18 @@ const CSRF_HEADERS = { "X-Requested-With": "fraud-console" };
 let accessToken: string | null = null;
 let refreshing: Promise<Session | null> | null = null;
 let onSignedOut: () => void = () => {};
+
+/** Messages the server sends in English; listed so that they are translated where errors are shown. */
+export const SERVER_MESSAGES = [
+  msg("Incorrect username or password"),
+  msg("Session expired"),
+  msg("Username is taken"),
+  msg("You do not have permission to do this"),
+  msg("Not authenticated"),
+  msg("The real-time model is not installed"),
+  msg("File is not a valid UTF-8 CSV"),
+  msg("CSV has no rows"),
+];
 
 export class ApiError extends Error {
   constructor(
@@ -26,12 +39,13 @@ export function setSignOutHandler(handler: () => void) {
 
 async function toError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => ({}));
-  let message: string = body.detail ?? `Request failed (${response.status})`;
+  let message: string = body.detail ?? t("Request failed ({status})", { status: response.status });
   if (body.errors?.length) {
     message = body.errors.map((e: { field: string; message: string }) => `${e.field}: ${e.message}`).join("; ");
   }
   if (response.status === 429) {
-    message = `Too many requests. Try again in ${response.headers.get("Retry-After") ?? "a few"} seconds.`;
+    const seconds = response.headers.get("Retry-After");
+    message = seconds ? t("Too many requests. Try again in {seconds} seconds.", { seconds }) : t("Too many requests. Try again shortly.");
   }
   return new ApiError(message, response.status);
 }

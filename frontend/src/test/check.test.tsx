@@ -29,6 +29,16 @@ describe("reading bank files", () => {
     expect(parseDate("soon", true)).toBeNull();
   });
 
+  it("lets the country decide what the file leaves open", () => {
+    expect(parseAmount("1.234", true)).toBe(1234);
+    expect(parseAmount("1,234", true)).toBe(1.234);
+    expect(parseAmount("1.234")).toBe(1.234);
+    expect(parseAmount("1,234.56", true)).toBe(1234.56);
+    const arabic = parseCsv("التاريخ,البيان,المبلغ\n٠٣/٠٤/٢٠٢٦,مقهى,-١٬٢٥٠٫٥٠\n");
+    const options = guessOptions(arabic, { day_first: false, decimal_comma: false });
+    expect(toPayments(arabic, options).payments.map((p) => [p.day, p.amount])).toEqual([["2026-03-04", 1250.5]]);
+  });
+
   it("handles semicolons, quotes and separate debit and credit columns", () => {
     const statement = parseCsv('Date;Details;Debit;Credit;Balance\n13/02/2026;"Shop; ""A""";20,00;;100\n14/02/2026;Salary;;900,00;1000\n');
     const { payments, skipped } = toPayments(statement, guessOptions(statement));
@@ -42,7 +52,7 @@ describe("statement engine", () => {
     const statement = parseCsv(exampleStatement());
     const { payments, hasTime } = toPayments(statement, guessOptions(statement));
     const found = analyse(payments, hasTime, model).flatMap((result, i) =>
-      result.flagged ? [`${payments[i]!.day} ${payments[i]!.merchant}: ${result.reasons.join("; ")}`] : [],
+      result.flagged ? [`${payments[i]!.day} ${payments[i]!.merchant}: ${result.reasons.map(({ text, values = {} }) => text.replace(/\{(\w+)\}/g, (_, k) => String(values[k]))).join("; ")}`] : [],
     );
     const has = (...parts: string[]) => found.some((line) => parts.every((part) => line.includes(part)));
     expect(has("2026-10-17 Cafe Aroma", "charged twice")).toBe(true); // a billing check, not the model

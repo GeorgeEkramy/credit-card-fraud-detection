@@ -7,12 +7,13 @@ import { dateTime, money, risk, whole } from "../lib/format";
 import type { Prediction, PredictionPage } from "../lib/types";
 import { PredictionDetail, VerdictBadge } from "../components/Prediction";
 import { Badge, Button, Card, cx, Empty, ErrorNote, Loading, PageHeader, Table } from "../components/ui";
+import { msg, t } from "../i18n";
 
 const SIZE = 25;
 const FILTERS = [
-  { value: "", label: "All" },
-  { value: "true", label: "Flagged" },
-  { value: "false", label: "Passed" },
+  { value: "", label: msg("All") },
+  { value: "true", label: msg("Flagged") },
+  { value: "false", label: msg("Passed") },
 ];
 
 function DetailDialog({ prediction, onClose, onChange }: { prediction: Prediction; onClose: () => void; onChange: (p: Prediction) => void }) {
@@ -28,9 +29,9 @@ function DetailDialog({ prediction, onClose, onChange }: { prediction: Predictio
     >
       <div className="mb-4 flex items-center justify-between">
         <h2 id="detail-title" className="text-lg font-semibold">
-          Transaction #{prediction.id}
+          {t("Transaction #{id}", { id: prediction.id })}
         </h2>
-        <Button aria-label="Close" className="min-w-11 px-0" onClick={() => dialog.current?.close()}>
+        <Button aria-label={t("Close")} className="min-w-11 px-0" onClick={() => dialog.current?.close()}>
           <X aria-hidden className="size-4" />
         </Button>
       </div>
@@ -58,16 +59,16 @@ export default function History() {
   return (
     <>
       <PageHeader
-        title="History"
-        subtitle="Every scored transaction and its review"
+        title={t("History")}
+        subtitle={t("Every scored transaction and its review")}
         actions={
           <Button busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
-            <Download aria-hidden className="size-4" /> Export CSV
+            <Download aria-hidden className="size-4" /> {t("Export CSV")}
           </Button>
         }
       />
       {exportCsv.isError && <ErrorNote error={exportCsv.error} />}
-      <div role="group" aria-label="Filter by decision" className="mb-3 flex gap-1">
+      <div role="group" aria-label={t("Filter by decision")} className="mb-3 flex gap-1">
         {FILTERS.map(({ value, label }) => (
           <Button
             key={label}
@@ -75,7 +76,7 @@ export default function History() {
             className={cx(flagged === value && "border-brand! text-brand")}
             onClick={() => setParams(value ? { flagged: value } : {})}
           >
-            {label}
+            {t(label)}
           </Button>
         ))}
       </div>
@@ -85,13 +86,13 @@ export default function History() {
         ) : history.isError ? (
           <ErrorNote error={history.error} onRetry={() => void history.refetch()} />
         ) : history.data.items.length === 0 ? (
-          <Empty title="No transactions here">Score one from the Score or Batch page.</Empty>
+          <Empty title={t("No transactions here")}>{t("Score one from the Score or Batch page.")}</Empty>
         ) : (
           <>
             {/* Phones keep what an analyst acts on: amount, risk, decision, open. */}
             <Table
-              caption="Scored transactions"
-              head={["#", "Time", "Reference", "Amount", "Probability", "Decision", "Verdict", ""]}
+              caption={t("Scored transactions")}
+              head={["#", t("Time"), t("Reference"), t("Amount"), t("Probability"), t("Decision"), t("Verdict"), ""]}
               className="max-sm:[&_tr>*]:px-1.5 max-sm:[&_tr>*:nth-child(-n+3)]:hidden max-sm:[&_tr>*:nth-child(7)]:hidden"
             >
               {history.data.items.map((p) => (
@@ -102,29 +103,29 @@ export default function History() {
                   <td>{money(p.amount)}</td>
                   <td className="font-mono">{risk(p.probability)}</td>
                   <td>
-                    <Badge tone={p.flagged ? "danger" : "ok"}>{p.flagged ? "Flagged" : "Passed"}</Badge>
+                    <Badge tone={p.flagged ? "danger" : "ok"}>{p.flagged ? t("Flagged") : t("Passed")}</Badge>
                   </td>
                   <td>
                     <VerdictBadge verdict={p.verdict} />
                   </td>
                   <td>
-                    <Button onClick={() => setSelected(p)} aria-label={`Open transaction ${p.id}`}>
-                      Open
+                    <Button onClick={() => setSelected(p)} aria-label={t("Open transaction {id}", { id: p.id })}>
+                      {t("Open")}
                     </Button>
                   </td>
                 </tr>
               ))}
             </Table>
-            <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+            <nav aria-label={t("Pages")} className="mt-4 flex items-center justify-between gap-3 text-sm">
               <span className="text-ink-soft">
-                {whole(history.data.total)} results · page {page} of {pages}
+                {t("{count} results · page {page} of {pages}", { count: whole(history.data.total), page, pages })}
               </span>
               <span className="flex gap-2">
                 <Button disabled={page <= 1} onClick={() => setParams({ ...(flagged && { flagged }), page: String(page - 1) })}>
-                  Previous
+                  {t("Previous")}
                 </Button>
                 <Button disabled={page >= pages} onClick={() => setParams({ ...(flagged && { flagged }), page: String(page + 1) })}>
-                  Next
+                  {t("Next")}
                 </Button>
               </span>
             </nav>
