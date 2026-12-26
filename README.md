@@ -21,7 +21,7 @@ choice.
 | Metric | Value |
 |---|---|
 | PR-AUC | **0.803** (95% interval 0.714 to 0.882) |
-| ROC-AUC | 0.991 |
+| ROC-AUC | 0.990 |
 | Recall | 79.7% (59 of 74 frauds) |
 | Precision | 53.6% (51 false alarms) |
 | Cost of missed fraud plus reviews | **€2,948**, against €7,728 with no model |
@@ -37,6 +37,64 @@ How to read these:
 - **Shuffled cross-validation would report 0.848**, because it lets the model learn from the future.
 
 Full detail in the [model card](docs/model-card.md) and the [notebooks](notebooks).
+
+## Inside the data and the model
+
+Every figure below is drawn from the real data by [`figures.py`](ml/fraud_ml/figures.py).
+
+### The data
+
+![Fraud often uses tiny amounts around 1 euro or about 100 euros, and its rate peaks in the early hours](docs/figures/data-overview.png)
+
+![Correlation heatmaps: across all transactions the anonymised inputs are unrelated, but among frauds many move together](docs/figures/correlation.png)
+
+`V1` to `V28` are principal components, so across all transactions they are uncorrelated by construction (left).
+Among the frauds alone they move together strongly (right): fraud has a shape of its own.
+
+![V17, V14, V12 and V10 fall as fraud rises; V11, V4 and V2 rise with it](docs/figures/label-correlation.png)
+
+### Choosing a model
+
+```mermaid
+flowchart TD
+    raw["284,807 transactions"] --> clean["Validate, drop 1,081 duplicates, order by time"]
+    clean --> past["Oldest 80%"]
+    clean --> test["Newest 20%, kept aside"]
+    past --> tune["Optuna tuning on expanding time windows"]
+    tune --> compare["Eight model families"]
+    compare --> ensemble["Best one to three averaged, chosen by cross-validation only"]
+    ensemble --> calibrate["Platt calibration"]
+    calibrate --> threshold["Threshold that loses the least money"]
+    threshold --> artifacts["Model files with SHA-256 checks, no pickle"]
+    artifacts --> measure["Measured once"]
+    test --> measure
+```
+
+![LightGBM, CatBoost and XGBoost lead cross-validation at about 0.78; the autoencoder trails at 0.29](docs/figures/leaderboard.png)
+
+### What it achieves
+
+![Precision-recall curve, ROC curve and confusion matrix: 59 of 74 frauds caught with 51 false alarms](docs/figures/test-curves.png)
+
+![Money lost is lowest and flat for thresholds between about 0.02 and 0.3](docs/figures/threshold-cost.png)
+
+The cost curve is flat across a wide range, so the exact threshold matters less than having one far below 0.5.
+
+![Predicted probabilities match the observed share of fraud in each band](docs/figures/calibration.png)
+
+The upper bands hold few rows, so read them as rough.
+
+### Why it decides, and when to retrain
+
+| Inputs it relies on | Inputs that moved |
+|---|---|
+| ![V4 and V14 push the score the most](docs/figures/importance.png) | ![V1, V3, V28 and V11 shifted markedly between the training and test periods](docs/figures/drift.png) |
+
+Several inputs shift within two days of data, which is why the console watches drift.
+
+### Statement checker
+
+![The statement checker keeps over 80% precision while finding nearly 90% of fraud, flagging about 4 in 1,000 payments](docs/figures/statement-curves.png)
 
 ## The console
 
@@ -86,6 +144,40 @@ flagged was fraud. Real statements will differ, and it cannot know that a paymen
 | Quality gates | Tests, lint, end-to-end container checks, CodeQL, Bandit, dependency audits, gitleaks, Trivy, OWASP ZAP |
 
 ## Architecture
+
+A prediction, from the browser to the database:
+
+```mermaid
+sequenceDiagram
+    participant A as Analyst
+    participant N as nginx
+    participant S as API replica
+    participant R as Redis
+    participant M as Model
+    participant D as PostgreSQL
+    A->>N: POST /api/v1/predictions
+    N->>N: Flood limit per address
+    N->>S: Least busy of three replicas
+    S->>R: Rate limit for this user
+    S->>S: Check token, role and input bounds
+    S->>M: Score and explain
+    M-->>S: Probability and reasons
+    S->>D: Store the decision
+    S-->>A: Decision with reasons
+```
+
+What every change passes before it can reach `main`:
+
+```mermaid
+flowchart LR
+    pr["Pull request"] --> quality["Lint and tests"]
+    pr --> code["CodeQL, Bandit, dependency audit, gitleaks"]
+    pr --> stack["Three replicas end to end, accessibility audit"]
+    pr --> images["Trivy and OWASP ZAP"]
+    pr --> cloud["Terraform validate for three clouds"]
+    quality & code & stack & images & cloud --> main["main"]
+    main --> tag["Version tag"] --> release["Images with provenance and SBOM"]
+```
 
 ```mermaid
 flowchart LR
@@ -144,6 +236,7 @@ This uses SQLite and in-memory rate limits.
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[train]"
 python -m fraud_ml.train          # about an hour on a laptop CPU; replaces the files in artifacts/
+python -m fraud_ml.figures        # redraws docs/figures (needs both datasets and Node)
 ```
 
 ## API
