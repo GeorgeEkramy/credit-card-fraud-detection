@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-detection"
+version = "1.0.0"
+description = "Credit card fraud detection: training pipeline, secure API and analyst console"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=25.1",
+    "fastapi>=0.135",
+    "limits[redis]>=5.0",
+    "numpy>=2.3",
+    "prometheus-client>=0.22",
+    "psycopg[binary]>=3.3",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.10",
+    "pyjwt>=2.10",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.40",
+    "uvicorn[standard]>=0.40",
+]
+
+[project.optional-dependencies]
+train = [
+    "catboost>=1.2.8",
+    "imbalanced-learn>=0.14",
+    "lightgbm>=4.6",
+    "matplotlib>=3.10",
+    "onnx>=1.19",
+    "onnxruntime>=1.23",
+    "onnxscript>=0.5",
+    "optuna>=4.5",
+    "pandas>=2.3",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.7",
+    "torch>=2.9",
+    "xgboost>=3.0",
+]
+dev = [
+    "bandit>=1.9",
+    "httpx>=0.28",
+    "locust>=2.40",
+    "pip-audit>=2.9",
+    "pytest>=8.4",
+    "pytest-cov>=7.0",
+    "ruff>=0.15",
+]
+
+[tool.setuptools.packages.find]
+where = ["ml", "backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["ml/tests", "backend/tests"]
+pythonpath = ["ml", "backend"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+src = ["ml", "backend"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "fraud_ml"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "SIM", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S311"]
+"loadtest/**" = ["S105", "S106", "S311"]
+"backend/app/api/routes/*.py" = ["B008"]
+
+[tool.coverage.run]
+source = ["ml/fraud_ml", "backend/app"]
