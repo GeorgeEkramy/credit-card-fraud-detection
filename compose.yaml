@@ -50,6 +50,8 @@ services:
       FRAUD_CORS_ORIGINS: "[]" # the console is same-origin
       # Safe only because the API publishes no port and the proxy overwrites X-Forwarded-For.
       FORWARDED_ALLOW_IPS: "*"
+      FRAUD_LIMIT_DEFAULT: ${FRAUD_LIMIT_DEFAULT:-300/minute}
+      FRAUD_LIMIT_PREDICT: ${FRAUD_LIMIT_PREDICT:-120/minute}
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -59,6 +61,8 @@ services:
     <<: *hardened
     build: { context: ., dockerfile: deploy/docker/web.Dockerfile }
     ports: ["127.0.0.1:8080:8080"]
+    environment:
+      EDGE_RATE: ${EDGE_RATE:-30r/s}
     depends_on:
       api: { condition: service_healthy }
     networks: [edge]

@@ -1,5 +1,5 @@
 # Edge proxy: serves the console and load-balances the API replicas.
-# API_UPSTREAM and TRUSTED_PROXY_CIDR are filled in when the container starts.
+# API_UPSTREAM, TRUSTED_PROXY_CIDR and EDGE_RATE are filled in when the container starts.
 
 # Docker's DNS. "resolve" below re-reads it, so replicas can be added or replaced at runtime.
 resolver 127.0.0.11 valid=10s ipv6=off;
@@ -12,7 +12,7 @@ upstream api {
 }
 
 # First line of defence against floods. The API applies finer limits per user and route.
-limit_req_zone $binary_remote_addr zone=edge:10m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=edge:10m rate=${EDGE_RATE};
 
 server {
     listen 8080;
