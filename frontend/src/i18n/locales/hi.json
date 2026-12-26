@@ -302,5 +302,6 @@
  "Score transaction": "लेन-देन स्कोर करें",
  "Nothing scored yet": "अभी कुछ स्कोर नहीं हुआ",
  "Load an example and press “Score transaction”.": "एक उदाहरण खोलें और “लेन-देन स्कोर करें” दबाएँ।",
- "Country of your bank (how it writes dates and numbers)": "आपके बैंक का देश (तारीख़ और संख्या लिखने का तरीका)"
+ "Country of your bank (how it writes dates and numbers)": "आपके बैंक का देश (तारीख़ और संख्या लिखने का तरीका)",
+ "Source code and documentation on GitHub": "GitHub पर स्रोत कोड और दस्तावेज़"
 }

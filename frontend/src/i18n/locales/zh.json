@@ -302,5 +302,6 @@
  "Score transaction": "评分",
  "Nothing scored yet": "尚未评分",
  "Load an example and press “Score transaction”.": "载入一个样本，然后按“评分”。",
- "Country of your bank (how it writes dates and numbers)": "您银行所在国家或地区（日期和数字的写法）"
+ "Country of your bank (how it writes dates and numbers)": "您银行所在国家或地区（日期和数字的写法）",
+ "Source code and documentation on GitHub": "GitHub 上的源代码和文档"
 }

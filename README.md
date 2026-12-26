@@ -1,5 +1,8 @@
 # Credit Card Fraud Detection
 
+**[▶ Try the live demo](https://georgeekramy.github.io/credit-card-fraud-detection/)**: check a bank statement for unusual
+charges, in your browser, in ten languages. Nothing is uploaded.
+
 [![CI](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml)
 [![Security](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776ab)
@@ -129,8 +132,8 @@ flowchart LR
 
 On simulated card histories from a later period than training, it found **89%** of fraud and **82%** of what it
 flagged was fraud. Real statements will differ, and it cannot know that a payment is fraud:
-[results and limits](docs/model-card.md#statement-checker-model). Run it with `npm run dev` in `frontend/` and open
-`/check.html`.
+[results and limits](docs/model-card.md#statement-checker-model). It is [live on GitHub Pages](https://georgeekramy.github.io/credit-card-fraud-detection/); to run it yourself,
+`npm run dev` in `frontend/` and open `/check.html`.
 
 ## Ten languages
 

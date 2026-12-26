@@ -302,5 +302,6 @@
  "Score transaction": "Évaluer la transaction",
  "Nothing scored yet": "Rien d'évalué pour l'instant",
  "Load an example and press “Score transaction”.": "Chargez un exemple et appuyez sur « Évaluer la transaction ».",
- "Country of your bank (how it writes dates and numbers)": "Pays de votre banque (écriture des dates et des nombres)"
+ "Country of your bank (how it writes dates and numbers)": "Pays de votre banque (écriture des dates et des nombres)",
+ "Source code and documentation on GitHub": "Code source et documentation sur GitHub"
 }

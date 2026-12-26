@@ -302,5 +302,6 @@
  "Score transaction": "Оценить операцию",
  "Nothing scored yet": "Пока ничего не оценено",
  "Load an example and press “Score transaction”.": "Загрузите пример и нажмите «Оценить операцию».",
- "Country of your bank (how it writes dates and numbers)": "Страна вашего банка (как там пишут даты и числа)"
+ "Country of your bank (how it writes dates and numbers)": "Страна вашего банка (как там пишут даты и числа)",
+ "Source code and documentation on GitHub": "Исходный код и документация на GitHub"
 }
