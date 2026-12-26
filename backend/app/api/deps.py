@@ -11,10 +11,13 @@ from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimite
 from ..domain.entities import Principal, Role
 from ..infrastructure.repositories import (
     SqlAuditLog,
+    SqlPredictionRepository,
     SqlRefreshTokenStore,
     SqlUserRepository,
 )
 from ..services.auth import AuthService
+from ..services.monitoring import MonitoringService
+from ..services.scoring import ScoringService
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -41,6 +44,18 @@ def auth_service(request: Request, session: DbSession) -> AuthService:
         SqlAuditLog(session),
         state.settings.refresh_token_days,
     )
+
+
+def scoring_service(request: Request, session: DbSession) -> ScoringService:
+    return ScoringService(request.app.state.scorer, SqlPredictionRepository(session), SqlAuditLog(session))
+
+
+def monitoring_service(request: Request, session: DbSession) -> MonitoringService:
+    return MonitoringService(request.app.state.scorer, SqlPredictionRepository(session))
+
+
+def predictions_repository(session: DbSession) -> SqlPredictionRepository:
+    return SqlPredictionRepository(session)
 
 
 def current_user(

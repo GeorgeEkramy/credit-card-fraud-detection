@@ -1,6 +1,6 @@
 """Probes for load balancers and orchestrators."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy import text
 
 from ..deps import DbSession
@@ -14,6 +14,6 @@ def alive() -> dict:
 
 
 @router.get("/readyz")
-def ready(session: DbSession) -> dict:
+def ready(request: Request, session: DbSession) -> dict:
     session.execute(text("SELECT 1"))
-    return {"status": "ready"}
+    return {"status": "ready", "model_version": request.app.state.scorer.card["version"]}
