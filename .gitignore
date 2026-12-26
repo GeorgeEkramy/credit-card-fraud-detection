@@ -38,6 +38,7 @@ data/processed/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+backend.hcl
 
 # Reports
 loadtest/results/
