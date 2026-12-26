@@ -36,6 +36,11 @@ class InvalidInputError(AppError):
     detail = "Invalid input"
 
 
+class UnavailableError(AppError):
+    status = 503
+    detail = "Not available"
+
+
 class RateLimitedError(AppError):
     status = 429
     detail = "Too many requests"

@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
-from ..domain.entities import AuditEvent, Page, Prediction, Role, User, Verdict
-from .db import AuditRow, PredictionRow, RefreshTokenRow, UserRow
+from ..domain.entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, User, Verdict
+from .db import AuditRow, GuardRow, PolicyRow, PredictionRow, RefreshTokenRow, UserRow
 
 
 def _user(row: UserRow) -> User:
@@ -156,3 +156,66 @@ class SqlAuditLog:
             AuditEvent(r.actor, r.action, r.detail, r.ip, r.at.replace(tzinfo=r.at.tzinfo or UTC))
             for r in rows
         ]
+
+
+def _utc(moment: datetime) -> datetime:
+    """SQLite drops the time zone; everything stored is UTC."""
+    return moment.replace(tzinfo=moment.tzinfo or UTC).astimezone(UTC)
+
+
+def _guard_decision(row: GuardRow) -> GuardDecision:
+    return GuardDecision(
+        payment=CardPayment(row.card_id, _utc(row.at), row.amount, row.merchant, row.category),
+        probability=row.probability,
+        action=row.action,
+        expected_costs=row.expected_costs,
+        reasons=[tuple(item) for item in row.reasons],
+        history_size=row.history_size,
+        model_version=row.model_version,
+        created_by=row.created_by,
+        id=row.id,
+    )
+
+
+class SqlCardHistory:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def before(self, card_id, at, since):
+        query = (
+            select(GuardRow)
+            .where(
+                GuardRow.card_id == card_id,
+                GuardRow.at >= since.astimezone(UTC),
+                GuardRow.at < at.astimezone(UTC),
+            )
+            .order_by(GuardRow.at.desc())
+            .limit(2_000)  # enough for the busiest real card; bounds the work one request can ask for
+        )
+        rows = self._session.scalars(query).all()
+        return [_guard_decision(row).payment for row in reversed(rows)]
+
+    def add(self, decision):
+        fields = {k: v for k, v in asdict(decision).items() if k not in {"payment", "id"}}
+        payment = asdict(decision.payment) | {"at": decision.payment.at.astimezone(UTC)}
+        row = GuardRow(**fields, **payment)
+        self._session.add(row)
+        self._session.commit()
+        return _guard_decision(row)
+
+    def recent(self, limit):
+        rows = self._session.scalars(select(GuardRow).order_by(GuardRow.id.desc()).limit(limit))
+        return [_guard_decision(row) for row in rows]
+
+
+class SqlPolicyStore:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def load(self):
+        row = self._session.get(PolicyRow, 1)
+        return row.values if row else None
+
+    def save(self, values):
+        self._session.merge(PolicyRow(id=1, values=values))
+        self._session.commit()

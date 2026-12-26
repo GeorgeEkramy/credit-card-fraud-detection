@@ -7,15 +7,18 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError
+from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError, UnavailableError
 from ..domain.entities import Principal, Role
 from ..infrastructure.repositories import (
     SqlAuditLog,
+    SqlCardHistory,
+    SqlPolicyStore,
     SqlPredictionRepository,
     SqlRefreshTokenStore,
     SqlUserRepository,
 )
 from ..services.auth import AuthService
+from ..services.guard import GuardService
 from ..services.monitoring import MonitoringService
 from ..services.scoring import ScoringService
 
@@ -48,6 +51,14 @@ def auth_service(request: Request, session: DbSession) -> AuthService:
 
 def scoring_service(request: Request, session: DbSession) -> ScoringService:
     return ScoringService(request.app.state.scorer, SqlPredictionRepository(session), SqlAuditLog(session))
+
+
+def guard_service(request: Request, session: DbSession) -> GuardService:
+    if request.app.state.guard is None:
+        raise UnavailableError("The real-time model is not installed")
+    return GuardService(
+        request.app.state.guard, SqlCardHistory(session), SqlPolicyStore(session), SqlAuditLog(session)
+    )
 
 
 def monitoring_service(request: Request, session: DbSession) -> MonitoringService:

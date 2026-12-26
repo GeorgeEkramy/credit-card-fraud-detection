@@ -34,6 +34,16 @@ class Client(HttpUser):
         body = {"transaction": random.choice(SESSION["transactions"]), "reference": "load-test"}
         self.client.post("/api/v1/predictions", json=body, headers=SESSION["headers"])
 
+    @task(5)
+    def guard(self):
+        body = {
+            "card_id": f"load-{random.randrange(2000)}",
+            "amount": round(random.uniform(1, 500), 2),
+            "merchant": f"Shop {random.randrange(50)}",
+            "category": "shopping_net",
+        }
+        self.client.post("/api/v1/guard/score", json=body, headers=SESSION["headers"])
+
     @task(1)
     def summary(self):
         self.client.get("/api/v1/predictions/summary", headers=SESSION["headers"])
