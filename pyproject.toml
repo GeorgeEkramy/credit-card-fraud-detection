@@ -11,7 +11,9 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "argon2-cffi>=25.1",
+    "catboost>=1.2.10",
     "fastapi>=0.135",
+    "lightgbm>=4.6",
     "limits[redis]>=5.0",
     "numpy>=2.3",
     "prometheus-client>=0.22",
@@ -22,13 +24,13 @@ dependencies = [
     "python-multipart>=0.0.20",
     "sqlalchemy>=2.0.40",
     "uvicorn[standard]>=0.40",
+    "xgboost-cpu>=3.4; sys_platform == 'linux'",
+    "xgboost>=3.4; sys_platform != 'linux'",
 ]
 
 [project.optional-dependencies]
 train = [
-    "catboost>=1.2.8",
     "imbalanced-learn>=0.14",
-    "lightgbm>=4.6",
     "matplotlib>=3.10",
     "onnx>=1.19",
     "onnxruntime>=1.23",
@@ -38,8 +40,6 @@ train = [
     "pyyaml>=6.0",
     "scikit-learn>=1.7",
     "torch>=2.9",
-    "xgboost-cpu>=3.0; sys_platform == 'linux'",
-    "xgboost>=3.0; sys_platform != 'linux'",
 ]
 dev = [
     "bandit>=1.9",
