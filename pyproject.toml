@@ -12,6 +12,7 @@ requires-python = ">=3.12"
 dependencies = [
     "argon2-cffi>=25.1",
     "catboost>=1.2.10",
+    "cryptography>=46",
     "fastapi>=0.135",
     "lightgbm>=4.6",
     "limits[redis]>=5.0",
@@ -22,6 +23,7 @@ dependencies = [
     "pydantic-settings>=2.10",
     "pyjwt>=2.10",
     "python-multipart>=0.0.20",
+    "segno>=1.6",
     "sqlalchemy>=2.0.40",
     "uvicorn[standard]>=0.40",
     "xgboost-cpu>=3.4; sys_platform == 'linux'",

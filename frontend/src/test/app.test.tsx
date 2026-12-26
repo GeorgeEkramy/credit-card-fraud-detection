@@ -43,6 +43,34 @@ describe("sign in", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The username or password is not correct.");
   });
 
+  it("asks for the authenticator code after the password, without calling it an error", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith("/auth/login")) return json({}, 401);
+      sent.push(JSON.parse(String(init?.body)));
+      return sent.length === 1
+        ? json({ message: "Enter the code from your authenticator app.", values: { needs: "code" } }, 401)
+        : json({ access_token: "t", username: "mona", role: "analyst" });
+    }));
+    renderApp();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Username"), "mona");
+    await user.type(screen.getByLabelText("Password"), "a-long-enough-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    const box = await screen.findByLabelText("6-digit code");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(box).toHaveFocus();
+    await user.type(box, "123456");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ username: "mona", code: "123456" });
+  });
+
+  it("accepts an answer with nothing in it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+    await expect(api.post("/auth/two-step/confirm", { code: "123456" })).resolves.toBeUndefined();
+  });
+
   it("opens on the statement check, and asks for an account only where one is needed", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
     renderApp("/");

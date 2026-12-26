@@ -39,6 +39,16 @@ class RecoveryRow(Base):
     digest: Mapped[str] = mapped_column(String(64))
 
 
+class SecondFactorRow(Base):
+    """An authenticator app: its secret encrypted, and the last code used."""
+
+    __tablename__ = "second_factors"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    sealed_secret: Mapped[str] = mapped_column(String(255))
+    confirmed: Mapped[bool] = mapped_column(default=False)
+    last_step: Mapped[int] = mapped_column(default=0)
+
+
 class PredictionRow(Base):
     __tablename__ = "predictions"
     id: Mapped[int] = mapped_column(primary_key=True)

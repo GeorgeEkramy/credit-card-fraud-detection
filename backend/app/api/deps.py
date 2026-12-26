@@ -17,6 +17,7 @@ from ..infrastructure.repositories import (
     SqlPolicyStore,
     SqlPredictionRepository,
     SqlRefreshTokenStore,
+    SqlSecondFactorStore,
     SqlUserRepository,
 )
 from ..services.account import AccountService
@@ -25,6 +26,7 @@ from ..services.credit import CreditService
 from ..services.guard import GuardService
 from ..services.monitoring import MonitoringService
 from ..services.scoring import ScoringService
+from ..services.second_factor import SecondFactorService
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -41,7 +43,21 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def auth_service(request: Request, session: DbSession) -> AuthService:
+def second_factor_service(request: Request, session: DbSession) -> SecondFactorService:
+    state = request.app.state
+    return SecondFactorService(
+        SqlSecondFactorStore(session),
+        state.secrets,
+        state.limiter,
+        SqlAuditLog(session),
+        state.settings.limit_second_factor,
+    )
+
+
+Second = Annotated[SecondFactorService, Depends(second_factor_service)]
+
+
+def auth_service(request: Request, session: DbSession, second: Second) -> AuthService:
     state = request.app.state
     return AuthService(
         SqlUserRepository(session),
@@ -49,12 +65,16 @@ def auth_service(request: Request, session: DbSession) -> AuthService:
         state.hasher,
         state.tokens,
         SqlAuditLog(session),
+        second,
         state.settings.refresh_token_days,
     )
 
 
 def account_service(
-    request: Request, session: DbSession, auth: Annotated[AuthService, Depends(auth_service)]
+    request: Request,
+    session: DbSession,
+    auth: Annotated[AuthService, Depends(auth_service)],
+    second: Second,
 ) -> AccountService:
     state = request.app.state
     return AccountService(
@@ -64,6 +84,8 @@ def account_service(
         state.hasher,
         auth,
         SqlAuditLog(session),
+        second,
+        SqlSecondFactorStore(session),
         reserved={state.settings.admin_username},
     )
 
