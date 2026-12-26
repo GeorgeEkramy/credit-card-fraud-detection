@@ -6,7 +6,8 @@
 ![React 19](https://img.shields.io/badge/react-19-149eca)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2da44e)](LICENSE)
 
-Scores card transactions for fraud, explains every alert, and gives analysts a console to review them. It covers
+Scores card transactions for fraud, explains every alert, and gives analysts a console to review them. Anyone can
+also [check their own statement](#check-my-statement) privately in the browser. It covers
 the whole path: data analysis, model selection, a hardened API, a React console, containers, load and security
 testing, and Terraform for AWS, Azure and Google Cloud.
 
@@ -44,6 +45,34 @@ Full detail in the [model card](docs/model-card.md) and the [notebooks](notebook
 | ![Scoring page showing a flagged transaction and why](docs/screenshots/score.png) | ![Transaction history](docs/screenshots/history.png) |
 | **Monitor data drift** | **Dark theme** |
 | ![Drift monitoring page](docs/screenshots/monitoring.png) | ![Overview in the dark theme](docs/screenshots/overview-dark.png) |
+
+## Check my statement
+
+Anyone can load a bank or card statement (CSV) and see the payments worth a look, with the reason for each:
+unusual charges, double charges and monthly price rises. It works in any currency and needs no account.
+
+**The file never leaves the browser.** The model runs on the page itself, and the page's security policy forbids
+it from making any network request.
+
+![Findings for the example statement](docs/screenshots/check-statement.png)
+
+```mermaid
+flowchart LR
+    subgraph browser["Your browser"]
+        file["Statement CSV"] --> parse["Read columns, dates, amounts"]
+        parse --> features["Compare each payment<br/>with the rest of the statement"]
+        features --> model["Gradient-boosted trees"]
+        parse --> billing["Charged twice?<br/>Price went up?"]
+        model --> list["Payments to look at, with reasons"]
+        billing --> list
+    end
+    train["Training on simulated card histories"] -. "model.json, built into the page" .-> model
+```
+
+On simulated card histories from a later period than training, it found **89%** of fraud and **82%** of what it
+flagged was fraud. Real statements will differ, and it cannot know that a payment is fraud:
+[results and limits](docs/model-card.md#statement-checker-model). Run it with `npm run dev` in `frontend/` and open
+`/check.html`.
 
 ## What is in it
 
@@ -177,9 +206,9 @@ to a live account**.
 ## Project structure
 
 ```
-ml/          training pipeline, features and serving code (shared, so they cannot drift apart)
+ml/          training pipelines, features and serving code (shared, so they cannot drift apart)
 backend/     FastAPI: api -> services -> domain <- infrastructure
-frontend/    React console
+frontend/    React console and the statement checker (src/check)
 artifacts/   trained models and model card
 notebooks/   exploratory analysis and model comparison, with outputs
 deploy/      Dockerfiles, nginx, end-to-end checks
