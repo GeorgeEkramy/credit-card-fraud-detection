@@ -263,12 +263,18 @@ Send each payment as it happens, with a token for the card (never the card numbe
 UTC offset:
 
 ```json
-{"card_id": "tok_8f3a", "amount": 890, "merchant": "Gadget Depot", "category": "shopping_net",
- "at": "2026-05-04T23:10:00+02:00"}
+{"card_id": "tok_8f3a", "amount": 4500, "currency": "EGP", "merchant": "Gadget Depot",
+ "category": "shopping_net", "at": "2026-05-04T23:10:00+02:00"}
 ```
 
 The answer holds the probability of fraud, the cheapest action (`approve`, `review` or `block`), the expected cost of
 each and the reasons. The [model card](docs/model-card.md#real-time-guard) says how well it works, on simulated data.
+
+**Any country.** An administrator picks the cardholders' country and the currency of the costs. 4,500 Egyptian pounds
+is not 4,500 dollars, so amounts are converted by purchasing power before the model sees them, and costs are worked
+out in your own currency. The table behind it covers 249 countries and territories and 145 currencies, generated from
+[World Bank](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) figures (CC BY 4.0) and Unicode CLDR by
+[`countries.py`](ml/fraud_ml/countries.py).
 
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.

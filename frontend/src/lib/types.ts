@@ -116,6 +116,7 @@ export interface GuardPayment {
   amount: number;
   merchant: string;
   category: string;
+  currency: string;
   at?: string;
 }
 
@@ -137,6 +138,8 @@ export interface GuardPolicy {
   churn_penalty: number;
   review_cost: number;
   card_issuer: boolean;
+  country: string;
+  currency: string;
 }
 
 export interface GuardOutcome {

@@ -56,7 +56,7 @@ Currency = Annotated[str, AfterValidator(_currency)]
 
 class GuardRequest(Strict):
     card_id: CardId
-    amount: float = Field(gt=0, le=1e7)
+    amount: float = Field(gt=0, le=1e12)  # some currencies are very small
     merchant: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     category: Literal["", *CATEGORIES] = ""
     currency: Currency = Field("", description="ISO 4217 code; the policy's currency when empty")
@@ -104,10 +104,10 @@ class GuardResponse(Strict):
 
 class PolicyModel(Strict):
     gross_margin: float = Field(ge=0, le=1)
-    dispute_fee: float = Field(ge=0, le=10_000)
-    operations_overhead: float = Field(ge=0, le=10_000)
-    churn_penalty: float = Field(ge=0, le=10_000)
-    review_cost: float = Field(ge=0, le=10_000)
+    dispute_fee: float = Field(ge=0, le=1e12)
+    operations_overhead: float = Field(ge=0, le=1e12)
+    churn_penalty: float = Field(ge=0, le=1e12)
+    review_cost: float = Field(ge=0, le=1e12)
     card_issuer: bool = False
     country: Annotated[str, AfterValidator(_country)] = "US"
     currency: Annotated[str, StringConstraints(min_length=3, max_length=3), AfterValidator(_currency)] = "USD"

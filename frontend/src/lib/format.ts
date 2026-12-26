@@ -3,6 +3,9 @@ const count = new Intl.NumberFormat("en-IE");
 const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 export const money = (value: number) => euro.format(value);
+/** An amount in any currency. */
+export const inCurrency = (value: number, currency: string) =>
+  new Intl.NumberFormat("en-IE", { style: "currency", currency }).format(value);
 export const whole = (value: number) => count.format(value);
 export const percent = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 export const dateTime = (iso: string) => when.format(new Date(iso));

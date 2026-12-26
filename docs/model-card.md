@@ -181,6 +181,8 @@ the console; an administrator saves them.
 ## Limitations
 
 - **Simulated data.** Real fraud is harder; expect a much lower score, and retrain on your own labelled payments.
+- The model learned US dollar amounts. Other currencies are converted by purchasing power, which says how large a
+  purchase is, not how people in that country spend. Retrain on local data before relying on it.
 - Simulated cards are busy. For new or rarely used cards there is little history, and large online payments go to
   review more readily.
 - Send the time with the cardholder's UTC offset. Without it the hour of day is judged in UTC.
