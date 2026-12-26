@@ -125,7 +125,7 @@ export default function Overview() {
         <Stat label="Net saving" value={money(test.cost_without_model - test.at_threshold.cost)} note={`from ${money(test.cost_without_model)} at risk`} />
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+      <div className="mt-6 grid items-start gap-4 xl:grid-cols-2">
         <ThresholdExplorer card={card} />
         <div className="space-y-4">
           <PrecisionRecall card={card} />

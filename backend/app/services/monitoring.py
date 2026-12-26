@@ -8,6 +8,8 @@ from fraud_ml.features import FEATURE_NAMES, build_features
 from ..domain.ports import PredictionRepository, Scorer
 
 MIN_SAMPLE = 200  # PSI on fewer rows is mostly noise
+# Training spans whole days, a live window a few hours: the clock would always read as shifted.
+NOT_MONITORED = {"HourOfDay"}
 
 
 class MonitoringService:
@@ -23,6 +25,7 @@ class MonitoringService:
         scores = [
             {"feature": name, "psi": psi(reference[name], features[:, i])}
             for i, name in enumerate(FEATURE_NAMES)
+            if name not in NOT_MONITORED
         ]
         for entry in scores:
             entry["status"] = (
