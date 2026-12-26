@@ -6,6 +6,9 @@ import { analyse, type Model } from "../check/engine";
 import { exampleStatement } from "../check/example";
 import data from "../check/model.json";
 import { guessOptions, parseAmount, parseCsv, parseDate, toPayments } from "../check/parse";
+import { forgetStatement } from "../check/kept";
+import { shops } from "../check/saved";
+import { byMerchant, byMonth, recurring } from "../check/totals";
 
 const model = data as unknown as Model;
 
@@ -69,5 +72,65 @@ describe("statement page", () => {
     const dismiss = screen.getAllByRole("button", { name: "I recognise this" });
     await userEvent.click(dismiss[0]!);
     expect(screen.getByText("You recognise it")).toBeInTheDocument();
+  });
+});
+
+const example = () => {
+  const statement = parseCsv(exampleStatement());
+  return toPayments(statement, guessOptions(statement)).payments;
+};
+
+describe("what a statement adds up to", () => {
+  it("finds the subscription and the rent, dearest first, at their latest price", () => {
+    expect(recurring(example()).map((r) => [r.merchant, r.every, r.amount])).toEqual([
+      ["Northside Rent", "month", 420],
+      ["StreamBox Subscription", "month", 14.99],
+    ]);
+  });
+
+  it("adds up by merchant and by month without losing money", () => {
+    const payments = example();
+    const spent = payments.reduce((sum, p) => sum + p.amount, 0);
+    expect(byMerchant(payments)).toHaveLength(7); // six shops and everything else
+    expect(byMerchant(payments).reduce((sum, t) => sum + t.amount, 0)).toBeCloseTo(spent);
+    expect(byMonth(payments).map((t) => t.label)).toEqual(["2026-09", "2026-10", "2026-11"]);
+    expect(byMonth(payments).reduce((sum, t) => sum + t.amount, 0)).toBeCloseTo(spent);
+  });
+});
+
+describe("acting on a charge", () => {
+  const start = async () => {
+    forgetStatement();
+    localStorage.clear();
+    render(<CheckPage />);
+    await userEvent.click(screen.getByRole("button", { name: /try an example/i }));
+  };
+
+  it("writes the letter for charges that are not yours, and remembers the shop", async () => {
+    await start();
+    expect(screen.queryByRole("textbox", { name: "Letter to your bank" })).toBeNull();
+    await userEvent.click(screen.getAllByRole("button", { name: "Not mine" })[0]!);
+    const letter = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Letter to your bank" });
+    expect(letter.value).toContain("I did not make");
+    expect(letter.value).toMatch(/2026-\d\d-\d\d · .+ · [\d.,]+/);
+    expect(shops("reportedShops").size).toBe(1);
+  });
+
+  it("stops warning about a shop you choose to trust", async () => {
+    await start();
+    await userEvent.click(screen.getAllByRole("button", { name: "I recognise this" })[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Always trust this shop" }));
+    expect(shops("trustedShops").size).toBe(1);
+    expect(screen.getByRole("button", { name: "Stop trusting this shop" })).toBeInTheDocument();
+  });
+
+  it("checks rows pasted from a spreadsheet", async () => {
+    forgetStatement();
+    render(<CheckPage />);
+    const box = screen.getByLabelText("Copy the rows together with the header line, then paste them here.");
+    await userEvent.click(box);
+    await userEvent.paste("Date\tDescription\tAmount\n03/01/2026\tBakery\t-4.50\n05/01/2026\tBakery\t-4.80");
+    await userEvent.click(screen.getByRole("button", { name: "Check these rows" }));
+    expect(screen.getByText("Payments checked").nextElementSibling).toHaveTextContent("2");
   });
 });

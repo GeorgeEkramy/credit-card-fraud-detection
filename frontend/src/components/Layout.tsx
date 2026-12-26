@@ -53,7 +53,7 @@ export function Layout() {
       <a href="#main" className="sr-only z-50 rounded bg-brand text-brand-ink focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:flex focus:min-h-11 focus:items-center focus:px-4">
         {t("Skip to content")}
       </a>
-      <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-e lg:border-b-0">
+      <aside className="border-b border-line bg-surface print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-e lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <span className="flex items-center gap-2 text-lg font-semibold">
             <ShieldCheck aria-hidden className="size-6 text-brand" />

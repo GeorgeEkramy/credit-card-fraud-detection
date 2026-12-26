@@ -111,11 +111,20 @@ Several inputs shift within two days of data, which is why the console watches d
 
 ## Check my statement
 
-Anyone can load a bank or card statement (CSV) and see the payments worth a look, with the reason for each:
-unusual charges, double charges and monthly price rises. It works in any currency and needs no account.
+Anyone can load a bank or card statement (a CSV file, or rows pasted from Excel) and see the payments worth a look,
+with the reason for each: unusual charges, double charges and monthly price rises. It works in any currency and needs no
+account.
 
-**The file never leaves the browser.** The model runs on the page itself, and the page's security policy forbids
-it from making any network request.
+| Besides the warnings | |
+|---|---|
+| **Letter to your bank** | Mark charges as not yours and get a dispute letter to edit, copy or download |
+| **Payments that repeat** | Subscriptions and rent, and what each costs a year |
+| **Where the money went** | By merchant and by month |
+| **Shops you trust or reported** | Trusted shops stop warning; a shop you reported is flagged next time. Kept on your device |
+| **Report** | Print it or save it as a PDF |
+
+**The file never leaves the browser.** The model runs on the page itself and nothing is sent. The copy at
+`/check.html` goes further: its security policy makes the browser refuse every network request.
 
 ![Findings for the example statement](docs/screenshots/check-statement.png)
 

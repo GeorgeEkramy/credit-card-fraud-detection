@@ -1,4 +1,4 @@
-import { FileSearch, Lock, Upload } from "lucide-react";
+import { FileSearch, Lock, Printer, Upload } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, cx, Empty, ErrorNote, Select, Stat, Warning } from "../components/ui";
 import { COUNTRIES, countryOptions, guessCountry } from "../lib/countries";
@@ -7,7 +7,11 @@ import { percent } from "../lib/format";
 import { recall, remember } from "../lib/storage";
 import { analyse, type Model, type Reason } from "./engine";
 import { exampleStatement } from "./example";
-import { keep, kept, type Loaded } from "./kept";
+import { DisputeLetter } from "./DisputeLetter";
+import { keep, kept, type Loaded, type Mark } from "./kept";
+import { money } from "./money";
+import { listed, setShop, type ShopList, shops } from "./saved";
+import { Summary } from "./Summary";
 import data from "./model.json";
 import { guessOptions, type Options, parseCsv, toPayments } from "./parse";
 import { locale, msg, t, useLanguage } from "../i18n";
@@ -15,7 +19,6 @@ import { locale, msg, t, useLanguage } from "../i18n";
 const model = data as unknown as Model & { metrics: { shown: { recall: number; precision: number } } };
 const MAX_BYTES = 5_000_000;
 const SOURCE = "https://github.com/GeorgeEkramy/credit-card-fraud-detection";
-const money = (x: number) => x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const explain = ({ text, values = {} }: Reason) => {
   const amounts = ["before", "after"];
   return t(text, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, amounts.includes(k) ? money(Number(v)) : v])));
@@ -35,15 +38,31 @@ export default function StatementChecker() {
   });
   const [loaded, setLoaded] = useState<Loaded | null>(kept.loaded);
   const [problem, setProblem] = useState<Error | null>(null);
-  const [known, setKnown] = useState<ReadonlySet<number>>(kept.known);
+  const [marks, setMarks] = useState<ReadonlyMap<number, Mark>>(kept.marks);
   useEffect(() => {
-    keep({ loaded, known });
-  }, [loaded, known]);
+    keep({ loaded, marks });
+  }, [loaded, marks]);
   const [over, setOver] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [saved, setSaved] = useState(() => ({ trusted: shops("trustedShops"), reported: shops("reportedShops") }));
+
+  function remember_shop(list: ShopList, merchant: string, on: boolean) {
+    setShop(list, merchant, on);
+    setSaved({ trusted: shops("trustedShops"), reported: shops("reportedShops") });
+  }
+
+  function mark(id: number, merchant: string, next: Mark) {
+    const after = new Map(marks);
+    const on = after.get(id) !== next;
+    if (on) after.set(id, next);
+    else after.delete(id);
+    setMarks(after);
+    if (next === "notMine") remember_shop("reportedShops", merchant, on); // warn about this shop next time
+  }
 
   function load(text: string, name: string) {
     const statement = parseCsv(text);
-    setKnown(new Set());
+    setMarks(new Map());
     if (statement.rows.length === 0) {
       setLoaded(null);
       return setProblem(new AppError(msg("That file has no rows. Export your statement as CSV, with a header line.")));
@@ -73,7 +92,7 @@ export default function StatementChecker() {
   function choose(next: string) {
     remember("country", next);
     setCountry(next);
-    setKnown(new Set());
+    setMarks(new Map());
     setLoaded((now) => now && { ...now, options: guessOptions(now.statement, COUNTRIES[next]) });
   }
 
@@ -88,20 +107,35 @@ export default function StatementChecker() {
     try {
       const { payments, skipped, hasTime } = toPayments(loaded.statement, loaded.options);
       const results = payments.length ? analyse(payments, hasTime, model) : [];
-      const findings = results
-        .map((result, id) => ({ ...result, ...payments[id]!, id }))
-        .filter((f) => f.flagged)
-        .sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.time - a.time);
-      return { checked: payments.length, skipped, findings, failed: false };
+      return { checked: payments.length, skipped, payments, results, failed: false };
     } catch (error) {
       console.error(error);
-      return { checked: 0, skipped: 0, findings: [], failed: true };
+      return { checked: 0, skipped: 0, payments: [], results: [], failed: true };
     }
   }, [loaded]);
 
-  const unresolved = report?.findings.filter((f) => !known.has(f.id)) ?? [];
+  // What the model found, plus shops the person reported before.
+  const findings = (report?.results ?? [])
+    .map((result, id) => {
+      const payment = report!.payments[id]!;
+      const before = listed(saved.reported, payment.merchant) && !marks.has(id);
+      return {
+        ...result,
+        ...payment,
+        id,
+        flagged: result.flagged || before || marks.has(id),
+        urgent: result.urgent || before,
+        reasons: before ? [{ text: msg("You reported a charge from this shop before") }, ...result.reasons] : result.reasons,
+        trusted: listed(saved.trusted, payment.merchant),
+      };
+    })
+    .filter((f) => f.flagged)
+    .sort((a, b) => Number(a.trusted) - Number(b.trusted) || Number(b.urgent) - Number(a.urgent) || b.time - a.time);
+  const settled = (f: (typeof findings)[number]) => marks.get(f.id) === "mine" || (f.trusted && !marks.has(f.id));
+  const unresolved = findings.filter((f) => !settled(f));
+  const disputed = findings.filter((f) => marks.get(f.id) === "notMine");
   const set = (change: Partial<Options>) => {
-    setKnown(new Set());
+    setMarks(new Map());
     setLoaded((now) => now && { ...now, options: { ...now.options, ...change } });
   };
 
@@ -118,7 +152,7 @@ export default function StatementChecker() {
           </p>
         </div>
 
-        <Card>
+        <Card className="print:hidden">
           <div className="mb-3">
           <Select label={t("Country of your bank (how it writes dates and numbers)")} value={country} onChange={(e) => choose(e.target.value)}>
             {countryOptions(language).map(({ code, name }) => (
@@ -159,6 +193,22 @@ export default function StatementChecker() {
               <FileSearch aria-hidden className="size-4" /> {t("Try an example")}
             </Button>
           </div>
+          <details className="mt-3">
+            <summary className="text-sm font-medium">{t("Or paste rows copied from Excel")}</summary>
+            <form
+              className="mt-2 space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                load(pasted, msg("pasted rows"));
+              }}
+            >
+              <label htmlFor="pasted-rows" className="block text-sm text-ink-soft">
+                {t("Copy the rows together with the header line, then paste them here.")}
+              </label>
+              <textarea id="pasted-rows" dir="auto" rows={5} required maxLength={MAX_BYTES} value={pasted} onChange={(e) => setPasted(e.target.value)} className="w-full rounded-lg border border-line bg-surface p-3 font-mono text-base sm:text-sm" />
+              <Button type="submit">{t("Check these rows")}</Button>
+            </form>
+          </details>
         </Card>
 
         {problem && <ErrorNote error={problem} />}
@@ -213,17 +263,17 @@ export default function StatementChecker() {
               </div>
             </details>
 
-            {report.findings.length === 0 && report.checked > 0 && (
+            {findings.length === 0 && report.checked > 0 && (
               <Card>
                 <Empty title={t("Nothing stands out")}>{t("That is a good sign, not a guarantee. Still glance over your statement.")}</Empty>
               </Card>
             )}
 
             <ul className="space-y-3">
-              {report.findings.map((f) => (
+              {findings.map((f) => (
                 <li key={f.id} className={cx(
-                    "rounded-xl border p-4",
-                    known.has(f.id) ? "border-dashed border-line bg-raised" : cx("bg-surface", f.urgent ? "border-danger" : "border-line"),
+                    "rounded-xl border p-4 print:break-inside-avoid",
+                    settled(f) ? "border-dashed border-line bg-raised" : cx("bg-surface", f.urgent ? "border-danger" : "border-line"),
                   )}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -238,23 +288,31 @@ export default function StatementChecker() {
                     ))}
                   </ul>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <Badge tone={known.has(f.id) ? "ok" : f.urgent ? "danger" : "warn"}>
-                      {known.has(f.id) ? t("You recognise it") : f.urgent ? t("Check this first") : t("Worth a look")}
+                    <Badge tone={settled(f) ? "ok" : f.urgent || marks.has(f.id) ? "danger" : "warn"}>
+                      {marks.get(f.id) === "notMine" ? t("Not yours")
+                        : marks.get(f.id) === "mine" ? t("You recognise it")
+                        : f.trusted ? t("A shop you trust")
+                        : f.urgent ? t("Check this first") : t("Worth a look")}
                     </Badge>
-                    <Button
-                      aria-pressed={known.has(f.id)}
-                      onClick={() => {
-                        const next = new Set(known);
-                        if (!next.delete(f.id)) next.add(f.id);
-                        setKnown(next);
-                      }}
-                    >
-                      {known.has(f.id) ? t("Undo") : t("I recognise this")}
-                    </Button>
+                    <div className="flex flex-wrap gap-2 print:hidden">
+                      <Button aria-pressed={marks.get(f.id) === "mine"} onClick={() => mark(f.id, f.merchant, "mine")}>
+                        {t("I recognise this")}
+                      </Button>
+                      <Button aria-pressed={marks.get(f.id) === "notMine"} variant="danger" onClick={() => mark(f.id, f.merchant, "notMine")}>
+                        {t("Not mine")}
+                      </Button>
+                      {f.merchant && (marks.get(f.id) === "mine" || f.trusted) && (
+                        <Button onClick={() => remember_shop("trustedShops", f.merchant, !f.trusted)}>
+                          {f.trusted ? t("Stop trusting this shop") : t("Always trust this shop")}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
+
+            {disputed.length > 0 && <DisputeLetter charges={disputed} />}
 
             <Card title={t("If you do not recognise a charge")}>
               <ol className="list-decimal space-y-1 ps-5 text-sm">
@@ -262,8 +320,15 @@ export default function StatementChecker() {
                 <li>{t("Freeze or block the card, in the app if you can.")}</li>
                 <li>{t("Dispute the charge. Banks set a time limit, so do not wait.")}</li>
                 <li>{t("Change the password of the shop or account involved.")}</li>
+                <li>{t("Never give anyone a one-time code, a PIN or a password, even if they say they are your bank.")}</li>
               </ol>
             </Card>
+
+            {report.payments.length > 0 && <Summary payments={report.payments} />}
+
+            <Button className="print:hidden" onClick={() => window.print()}>
+              <Printer aria-hidden className="size-4" /> {t("Print or save as PDF")}
+            </Button>
           </>
         )}
 
