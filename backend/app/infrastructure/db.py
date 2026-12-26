@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text, create_engine, event
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, Text, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -134,6 +134,16 @@ class PolicyRow(Base):
     __tablename__ = "guard_policy"
     id: Mapped[int] = mapped_column(primary_key=True)  # one row, id 1
     values: Mapped[dict] = mapped_column(JSON)
+
+
+class RateLimitRow(Base):
+    """A counted request, shared by every instance. See ``rate_limit.SqlRateLimiter``."""
+
+    __tablename__ = "rate_limit_hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(200), index=True)
+    until: Mapped[float] = mapped_column(Float, index=True)  # seconds since 1970
 
 
 class AuditRow(Base):
