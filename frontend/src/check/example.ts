@@ -25,6 +25,7 @@ export function exampleStatement(): string {
     }
     add(`2026-${two(month)}-03 09:00`, "StreamBox Subscription", month === 11 ? 14.99 : 9.99);
     add(`2026-${two(month)}-01 10:00`, "Northside Rent", 420);
+    add(`2026-${two(month)}-01 08:00`, "Salary Northwind Ltd", -1650); // money coming in
   }
   add("2026-10-17 13:05", "Cafe Aroma", 8.4);
   add("2026-10-17 13:06", "Cafe Aroma", 8.4);
@@ -33,5 +34,6 @@ export function exampleStatement(): string {
   add("2026-11-21 03:44", "Prime Electronics Outlet", 548.5);
 
   rows.sort((a, b) => b[0].localeCompare(a[0])); // newest first, as banks list them
-  return ["Date,Description,Amount", ...rows.map(([date, merchant, amount]) => `${date},${merchant},-${amount.toFixed(2)}`)].join("\n");
+  // amounts above are money spent, which a statement shows as negative
+  return ["Date,Description,Amount", ...rows.map(([date, merchant, amount]) => `${date},${merchant},${(-amount).toFixed(2)}`)].join("\n");
 }

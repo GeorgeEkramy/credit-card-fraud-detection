@@ -1,7 +1,7 @@
 /** One borrower: fill in what you know, see the risk, why, what would help and what lending would be worth. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { Contributions } from "../components/Prediction";
+import { Contributions } from "../components/Contributions";
 import { Badge, Button, Card as Panel, Empty, ErrorNote, Field, Select, Table } from "../components/ui";
 import { msg, t } from "../i18n";
 import { get, post } from "../lib/api";

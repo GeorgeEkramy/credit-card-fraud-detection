@@ -1,6 +1,7 @@
 /** Repayment risk: how likely a borrower is to miss payments, why, and how good that estimate is. */
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { cx, ErrorNote, Loading, PageHeader } from "../components/ui";
 import { Assess } from "../credit/Assess";
 import { Many } from "../credit/Many";
@@ -56,6 +57,11 @@ export default function Credit() {
         <Choice legend={t("Borrower")} options={KINDS} value={kind} onChange={setKind} />
         <Choice legend={t("View")} options={VIEWS} value={view} onChange={setView} />
       </div>
+      <p className="mb-4 text-sm">
+        <Link to="/statement" className="underline">
+          {t("No credit history? A bank statement can show what a loan would do.")}
+        </Link>
+      </p>
       {/* A new borrower kind has other inputs: start its view afresh. */}
       {card ? <View key={kind + view} card={card} /> : <ErrorNote error={new Error(t("The repayment-risk models are not installed on this server."))} />}
     </>

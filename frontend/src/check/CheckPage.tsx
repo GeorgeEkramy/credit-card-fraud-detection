@@ -5,6 +5,7 @@ import { COUNTRIES, countryOptions, guessCountry } from "../lib/countries";
 import { AppError } from "../lib/errors";
 import { percent } from "../lib/format";
 import { recall, remember } from "../lib/storage";
+import { Afford } from "./Afford";
 import { analyse, type Model, type Reason } from "./engine";
 import { exampleStatement } from "./example";
 import { DisputeLetter } from "./DisputeLetter";
@@ -325,6 +326,8 @@ export default function StatementChecker() {
             </Card>
 
             {report.payments.length > 0 && <Summary payments={report.payments} />}
+
+            {report.payments.length > 0 && <Afford statement={loaded.statement} options={loaded.options} />}
 
             <Button className="print:hidden" onClick={() => window.print()}>
               <Printer aria-hidden className="size-4" /> {t("Print or save as PDF")}

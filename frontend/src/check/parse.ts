@@ -131,6 +131,32 @@ export function guessOptions({ header, rows }: Statement, habits?: Habits): Opti
   };
 }
 
+const CREDIT = /credit|paid in|money in|deposit|دائن|إيداع/i;
+const DEBIT = /debit|paid out|money out|withdraw|مدين|سحب/i;
+const BALANCE = /balance|solde|saldo|رصيد/i;
+
+/** Every movement, money in positive, with the balance where there is one: what affordability needs. */
+export function toLedger({ header, rows }: Statement, options: Options) {
+  const credit = header.findIndex((name) => CREDIT.test(name) && !DEBIT.test(name));
+  const debit = header.findIndex((name) => DEBIT.test(name) && !CREDIT.test(name));
+  const balance = header.findIndex((name) => BALANCE.test(name));
+  const split = credit >= 0 && debit >= 0;
+  const read = (row: string[], column: number) => (column < 0 ? null : parseAmount(row[column] ?? "", options.decimalComma));
+
+  return rows.slice(0, MAX_ROWS).flatMap((row) => {
+    const when = parseDate(row[options.date] ?? "", options.dayFirst);
+    let amount: number | null;
+    if (split) {
+      const [paidIn, paidOut] = [read(row, credit), read(row, debit)];
+      amount = paidIn === null && paidOut === null ? null : Math.abs(paidIn ?? 0) - Math.abs(paidOut ?? 0);
+    } else {
+      amount = read(row, options.amount);
+      if (amount !== null && options.spending === "positive") amount = -amount;
+    }
+    return when && amount !== null ? [{ time: when.time, amount, balance: read(row, balance) }] : [];
+  });
+}
+
 /** Money out only. Rows that are income, refunds or unreadable are counted, not guessed. */
 export function toPayments({ rows }: Statement, options: Options) {
   const payments: Entry[] = [];
