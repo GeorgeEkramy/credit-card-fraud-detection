@@ -49,6 +49,7 @@ CLAUDE.local.md
 AGENTS.md
 GEMINI.md
 MEMORY.md
+HANDOVER.md
 memory/
 .claude/
 .cursor/
