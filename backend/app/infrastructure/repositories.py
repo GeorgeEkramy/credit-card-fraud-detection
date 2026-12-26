@@ -1,12 +1,13 @@
 """SQL implementations of the repository ports."""
 
+from dataclasses import asdict
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
-from ..domain.entities import AuditEvent, Role, User
-from .db import AuditRow, RefreshTokenRow, UserRow
+from ..domain.entities import AuditEvent, Page, Prediction, Role, User, Verdict
+from .db import AuditRow, PredictionRow, RefreshTokenRow, UserRow
 
 
 def _user(row: UserRow) -> User:
@@ -64,6 +65,74 @@ class SqlRefreshTokenStore:
             update(RefreshTokenRow).where(RefreshTokenRow.user_id == user_id).values(revoked=True)
         )
         self._session.commit()
+
+
+def _prediction(row: PredictionRow) -> Prediction:
+    values = {name: getattr(row, name) for name in Prediction.__dataclass_fields__}
+    values["contributions"] = [tuple(item) for item in row.contributions]
+    values["verdict"] = Verdict(row.verdict) if row.verdict else None
+    values["created_at"] = row.created_at.replace(tzinfo=row.created_at.tzinfo or UTC)
+    return Prediction(**values)
+
+
+class SqlPredictionRepository:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def add_many(self, predictions):
+        rows = [
+            PredictionRow(**{k: v for k, v in asdict(p).items() if k not in {"id", "created_at"}})
+            for p in predictions
+        ]
+        self._session.add_all(rows)
+        self._session.commit()
+        return [_prediction(row) for row in rows]
+
+    def get(self, prediction_id):
+        row = self._session.get(PredictionRow, prediction_id)
+        return _prediction(row) if row else None
+
+    def search(self, flagged, offset, limit):
+        query = select(PredictionRow)
+        count = select(func.count()).select_from(PredictionRow)
+        if flagged is not None:
+            query = query.where(PredictionRow.flagged.is_(flagged))
+            count = count.where(PredictionRow.flagged.is_(flagged))
+        rows = self._session.scalars(query.order_by(PredictionRow.id.desc()).offset(offset).limit(limit))
+        return Page([_prediction(row) for row in rows], self._session.scalar(count))
+
+    def review(self, prediction_id, verdict, note, reviewer):
+        row = self._session.get(PredictionRow, prediction_id)
+        if not row:
+            return None
+        row.verdict, row.note, row.reviewed_by = verdict.value, note, reviewer
+        self._session.commit()
+        return _prediction(row)
+
+    def recent_transactions(self, limit):
+        query = select(PredictionRow.transaction).order_by(PredictionRow.id.desc()).limit(limit)
+        return list(self._session.scalars(query))
+
+    def summary(self):
+        def total_where(condition, value=1):
+            return func.coalesce(func.sum(case((condition, value), else_=0)), 0)
+
+        total, alerts, amount, reviewed, confirmed = self._session.execute(
+            select(
+                func.count(),
+                total_where(PredictionRow.flagged),
+                total_where(PredictionRow.flagged, PredictionRow.amount),
+                func.count(PredictionRow.verdict),
+                total_where(PredictionRow.verdict == Verdict.CONFIRMED_FRAUD.value),
+            )
+        ).one()
+        return {
+            "scored": total,
+            "flagged": alerts,
+            "flagged_amount": float(amount),
+            "reviewed": reviewed,
+            "confirmed_fraud": confirmed,
+        }
 
 
 class SqlAuditLog:
