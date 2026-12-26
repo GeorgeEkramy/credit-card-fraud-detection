@@ -52,7 +52,7 @@ def load(directory: Path, seed: int = 42) -> Table:
         name = next(n for n in archive.namelist() if n.lower().endswith((".xls", ".xlsx")))
         raw = pd.read_excel(io.BytesIO(archive.read(name)), header=1)
     label = raw["default payment next month"].to_numpy(int)
-    age = pd.cut(raw["AGE"], [0, 29, 39, 49, 200], labels=["under 30", "30-39", "40-49", "50 and over"])
+    age = pd.cut(raw["AGE"], [0, 29, 39, 49, 200], labels=["18-29", "30-39", "40-49", "50 and over"])
     education = (
         raw["EDUCATION"].map({1: "graduate school", 2: "university", 3: "high school"}).fillna("other")
     )

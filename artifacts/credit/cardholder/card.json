@@ -1,7 +1,7 @@
 {
  "key": "cardholder",
  "version": "0a6bd7adef3d",
- "created_at": "2026-12-26T06:40:49+00:00",
+ "created_at": "2026-12-26T06:44:46+00:00",
  "sha256": "0a6bd7adef3db10dd6ddb380a48b71f12a5b481322d6f5466a117d58be92ff98",
  "source": "UCI Default of Credit Card Clients (Taiwan, 2005), CC BY 4.0",
  "target": "misses the next card payment",
@@ -197,6 +197,15 @@
   ],
   "age": [
    {
+    "group": "18-29",
+    "rows": 1982,
+    "default_rate": 0.22754793138244198,
+    "mean_probability": 0.23542329251450933,
+    "approval_rate": 0.6831483350151363,
+    "false_decline_rate": 0.2201175702155454,
+    "caught_rate": 0.6452328159645233
+   },
+   {
     "group": "30-39",
     "rows": 2220,
     "default_rate": 0.20765765765765765,
@@ -222,15 +231,6 @@
     "approval_rate": 0.7261904761904762,
     "false_decline_rate": 0.17894736842105263,
     "caught_rate": 0.5645161290322581
-   },
-   {
-    "group": "under 30",
-    "rows": 1982,
-    "default_rate": 0.22754793138244198,
-    "mean_probability": 0.23542329251450933,
-    "approval_rate": 0.6831483350151363,
-    "false_decline_rate": 0.2201175702155454,
-    "caught_rate": 0.6452328159645233
    }
   ],
   "education": [

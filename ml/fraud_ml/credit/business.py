@@ -2,8 +2,8 @@
 
 Three tempting fields are left out because they change after the loan is made and give the answer away:
 
-* ``TermInMonths`` is rewritten when a loan goes bad. Terms that are not whole years default 56% of the time,
-  against 2% for whole years.
+* ``TermInMonths`` is rewritten when a loan goes bad. Of loans approved 2010-2019, those with a term that
+  is not whole years were written off 36% of the time, against 1% for whole years.
 * ``SoldSecMrktInd`` is filled in unevenly by outcome.
 
 The interest rate is only recorded from 2009, so training starts with loans approved in 2010.

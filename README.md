@@ -118,6 +118,34 @@ Several inputs shift within two days of data, which is why the console watches d
 Payments the live guard holds or blocks can be marked as fraud or legitimate, and downloaded with those verdicts as
 CSV to retrain on.
 
+## Repayment risk
+
+The other question a lender asks: will this borrower pay back? Each model is judged on data it never saw.
+
+| Borrower | Learned from | ROC-AUC | Note |
+|---|---|---|---|
+| Small business | 2010-2014 US SBA loans, judged on 2015-2017 | 0.68 | a leaked field removed, see below |
+| Card holder | 30,000 people in Taiwan | 0.76 | sex, age, education never used |
+| Company | Polish balance sheets | 0.79 | ten ratios from basic accounts |
+| No credit history | 682 loans with bank transactions | 0.76, or 0.88 with balances | few loans, so ±0.05 |
+
+![Scores of the repayment-risk models](docs/figures/credit-scores.png)
+
+**A leak worth knowing about.** The US small-business records include the loan term. It looks like a superb predictor,
+because it is rewritten when a loan goes bad. Using it would inflate every number above.
+
+![Loans with odd terms are written off far more often](docs/figures/credit-term-leak.png)
+
+**Calibrated**, so a 20% risk means about one in five:
+
+![Predicted against observed default rates](docs/figures/credit-calibration.png)
+
+**Audited by group.** Leaving a trait out does not make a model fair; this shows what each group actually gets:
+
+![Default rate and good payers declined, by sex, age and education](docs/figures/credit-fairness.png)
+
+More in the [credit model card](docs/credit-model-card.md) and [notebook 3](notebooks/03_credit_risk.ipynb).
+
 ## Check my statement
 
 Anyone can load a bank or card statement (a CSV file, or rows pasted from Excel) and see the payments worth a look,
