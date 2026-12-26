@@ -33,13 +33,13 @@ variable "domain" {
 
 variable "api_image" {
   type        = string
-  default     = "ghcr.io/georgeekramy/credit-card-fraud-detection-api:1.2.0"
+  default     = "ghcr.io/georgeekramy/credit-card-fraud-detection-api:1.3.0"
   description = "API image. Pin a version or a @sha256 digest, never latest."
 }
 
 variable "web_image" {
   type        = string
-  default     = "ghcr.io/georgeekramy/credit-card-fraud-detection-web:1.2.0"
+  default     = "ghcr.io/georgeekramy/credit-card-fraud-detection-web:1.3.0"
   description = "Console image, same version as the API."
 }
 
