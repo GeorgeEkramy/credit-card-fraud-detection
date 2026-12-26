@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "حمّل كشف حساب من بنكك أو بطاقتك. ستظهر المدفوعات غير المعتادة والخصم المكرر وزيادات الأسعار مع سبب كل منها.",
  "Your file is read inside this browser tab and is never uploaded.": "يُقرأ ملفك داخل هذه النافذة فقط ولا يُرفع أبدًا.",
  "Choose your statement file or drop it here": "اختر ملف كشف الحساب أو أسقطه هنا",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "ملف CSV (قيم مفصولة بفواصل) يحتوي على تاريخ ووصف ومبلغ. ثلاثة أشهر أو أكثر تعطي أفضل نتيجة.",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "في موقع بنكك أو تطبيقه، ابحث عن «تنزيل» أو «تصدير» واختر CSV.",
  "example statement": "كشف حساب تجريبي",
  "Try an example": "جرّب مثالًا",
  "Payments checked": "المدفوعات المفحوصة",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "أوقف البطاقة أو المحفظة، وغيّر كلمة المرور والرقم السري.",
  "Keep the message and note the time: the bank and the police will ask.": "احتفظ بالرسالة وسجّل الوقت: سيسألك البنك والشرطة عنهما.",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "التحذيرات قواعد ثابتة. وإلى جانبها نموذج تعلّم من {count} رسالة حقيقية يميّز رسائل الشركات من الرسائل الشخصية؛ وعلى رسائل لم يتدرب عليها أخطأ في {english} من الرسائل الشخصية الإنجليزية و{egypt} من المصرية. ولا يستطيع أي منهما معرفة المرسل الحقيقي.",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "على هاتف أندرويد، ثبّت هذا الموقع من قائمة المتصفح. ثم يمكنك مشاركة رسالة مشبوهة إليه مباشرة."
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "على هاتف أندرويد، ثبّت هذا الموقع من قائمة المتصفح. ثم يمكنك مشاركة رسالة مشبوهة إليه مباشرة.",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "يبدو أن هذا ملف Excel. احفظه بصيغة CSV أو PDF أولًا، ثم اختر ذلك الملف.",
+ "The PDF reader could not be loaded. Check your connection and try again.": "تعذر تحميل قارئ PDF. تحقق من الاتصال وحاول مرة أخرى.",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "يحتوي ملف PDF هذا على صور للصفحات فقط، فلا يوجد نص للقراءة. نزّل كشف الحساب من موقع بنكك أو تطبيقه.",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "لم يتم العثور على قائمة معاملات في ملف PDF هذا. صدّر كشف الحساب بصيغة CSV بدلًا منه.",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "كشف حساب PDF أو ملف CSV به التاريخ والوصف والمبلغ. ثلاثة أشهر أو أكثر تعطي أفضل نتيجة.",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "في موقع بنكك أو تطبيقه، ابحث عن «تنزيل» أو «تصدير» واختر CSV أو PDF.",
+ "Reading the PDF…": "جارٍ قراءة ملف PDF…",
+ "This PDF is locked": "ملف PDF هذا مقفل",
+ "Password of the PDF": "كلمة مرور ملف PDF",
+ "It is used inside this browser tab only.": "تُستخدم داخل هذه الصفحة في متصفحك فقط.",
+ "That password did not open the file. Try again.": "كلمة المرور هذه لم تفتح الملف. حاول مرة أخرى."
 }

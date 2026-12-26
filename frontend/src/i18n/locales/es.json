@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "Cargue un extracto de su banco o tarjeta. Se listan los pagos inusuales, los cargos dobles y las subidas de precio con su motivo.",
  "Your file is read inside this browser tab and is never uploaded.": "Su archivo se lee dentro de esta pestaña y nunca se sube.",
  "Choose your statement file or drop it here": "Elija su extracto o suéltelo aquí",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "Un archivo CSV (valores separados por comas) con fecha, concepto e importe. Tres meses o más funcionan mejor.",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "En la web o la app de su banco, busque «Descargar» o «Exportar» y elija CSV.",
  "example statement": "extracto de ejemplo",
  "Try an example": "Probar un ejemplo",
  "Payments checked": "Pagos revisados",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "Bloquee la tarjeta o el monedero y cambie la contraseña y el PIN.",
  "Keep the message and note the time: the bank and the police will ask.": "Guarde el mensaje y anote la hora: el banco y la policía lo preguntarán.",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "Las advertencias son reglas fijas. Aparte, un modelo que aprendió de {count} mensajes reales distingue los de empresas de los personales; en mensajes reservados marcó por error el {english} de los personales en inglés y el {egypt} de los egipcios. Ninguno puede saber quién envió realmente un mensaje.",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "En un teléfono Android, instale este sitio desde el menú del navegador. Después podrá compartirle directamente un mensaje sospechoso."
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "En un teléfono Android, instale este sitio desde el menú del navegador. Después podrá compartirle directamente un mensaje sospechoso.",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "Parece un archivo de Excel. Guárdelo primero como CSV o PDF y elija ese archivo.",
+ "The PDF reader could not be loaded. Check your connection and try again.": "No se pudo cargar el lector de PDF. Compruebe su conexión e inténtelo de nuevo.",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "Este PDF solo contiene imágenes de las páginas, así que no hay texto que leer. Descargue el extracto desde la web o la aplicación de su banco.",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "No se encontró ninguna lista de movimientos en este PDF. Exporte su extracto como CSV.",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "Un extracto en PDF o un archivo CSV con fecha, descripción e importe. Tres meses o más dan mejor resultado.",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "En la web o la aplicación de su banco, busque «Descargar» o «Exportar» y elija CSV o PDF.",
+ "Reading the PDF…": "Leyendo el PDF…",
+ "This PDF is locked": "Este PDF está bloqueado",
+ "Password of the PDF": "Contraseña del PDF",
+ "It is used inside this browser tab only.": "Solo se usa dentro de esta pestaña del navegador.",
+ "That password did not open the file. Try again.": "Esa contraseña no abrió el archivo. Inténtelo de nuevo."
 }

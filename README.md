@@ -175,9 +175,13 @@ the page says so. The browser's inputs to the model are tested against the train
 
 ## Check my statement
 
-Anyone can load a bank or card statement (a CSV file, or rows pasted from Excel) and see the payments worth a look,
-with the reason for each: unusual charges, double charges and monthly price rises. It works in any currency and needs no
-account.
+Anyone can load a bank or card statement (a PDF, a CSV file, or rows pasted from Excel) and see the payments worth a
+look, with the reason for each: unusual charges, double charges and monthly price rises. It works in any currency and
+needs no account.
+
+A PDF is read in the browser with [pdf.js](https://mozilla.github.io/pdf.js/), including a locked e-statement once you
+type its password. A PDF has no table inside, only words at positions, so [`table.ts`](frontend/src/check/table.ts)
+rebuilds it and the column choices stay open to correction. Scanned pages (pictures) cannot be read.
 
 | Besides the warnings | |
 |---|---|
@@ -195,6 +199,7 @@ account.
 ```mermaid
 flowchart LR
     subgraph browser["Your browser"]
+        pdf["Statement PDF"] --> table["Rebuild the table"] --> parse
         file["Statement CSV"] --> parse["Read columns, dates, amounts"]
         parse --> features["Compare each payment<br/>with the rest of the statement"]
         features --> model["Gradient-boosted trees"]

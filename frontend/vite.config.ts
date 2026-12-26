@@ -17,13 +17,14 @@ const noUploads: Plugin = {
       : [],
 };
 
-// The service worker keeps a copy of every built file, so it needs their names.
+// The service worker keeps a copy of the built files, so it needs their names. The PDF reader is large and not
+// everyone needs it: it is kept the first time it is used instead.
 const offline: Plugin = {
   name: "service-worker",
   apply: "build",
   generateBundle(_options, bundle) {
     const fixed = ["/", "/check.html", "/theme.js", "/favicon.svg", "/icon-192.png", "/manifest.json"];
-    const built = Object.keys(bundle).filter((name) => name.startsWith("assets/"));
+    const built = Object.keys(bundle).filter((name) => name.startsWith("assets/") && !/^assets\/pdf[.-]/.test(name));
     const files = JSON.stringify([...fixed, ...built.map((name) => `/${name}`)]);
     const source = readFileSync(new URL("src/sw.js", import.meta.url), "utf8").replace("__FILES__", files);
     this.emitFile({ type: "asset", fileName: "sw.js", source });

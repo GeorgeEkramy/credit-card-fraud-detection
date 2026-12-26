@@ -11,10 +11,11 @@ import { exampleStatement } from "./example";
 import { DisputeLetter } from "./DisputeLetter";
 import { keep, kept, type Loaded, type Mark } from "./kept";
 import { money } from "./money";
+import { PdfPassword } from "./PdfPassword";
 import { listed, setShop, type ShopList, shops } from "./saved";
 import { Summary } from "./Summary";
 import data from "./model.json";
-import { guessOptions, type Options, parseCsv, toPayments } from "./parse";
+import { guessOptions, type Options, parseCsv, type Statement, toPayments } from "./parse";
 import { locale, msg, t, useLanguage } from "../i18n";
 
 const model = data as unknown as Model & { metrics: { shown: { recall: number; precision: number } } };
@@ -44,6 +45,8 @@ export default function StatementChecker() {
     keep({ loaded, marks });
   }, [loaded, marks]);
   const [over, setOver] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [locked, setLocked] = useState<{ file: File; wrong: boolean } | null>(null);
   const [pasted, setPasted] = useState("");
   const [saved, setSaved] = useState(() => ({ trusted: shops("trustedShops"), reported: shops("reportedShops") }));
 
@@ -61,8 +64,8 @@ export default function StatementChecker() {
     if (next === "notMine") remember_shop("reportedShops", merchant, on); // warn about this shop next time
   }
 
-  function load(text: string, name: string) {
-    const statement = parseCsv(text);
+  function load(statement: Statement, name: string) {
+    setLocked(null);
     setMarks(new Map());
     if (statement.rows.length === 0) {
       setLoaded(null);
@@ -79,14 +82,47 @@ export default function StatementChecker() {
     }
     try {
       const text = await file.text();
-      // Excel and PDF files are not text: say what to do instead of showing nonsense columns.
-      if (text.startsWith("PK") || text.startsWith("%PDF") || text.includes("\u0000")) {
-        return setProblem(new AppError(msg("This looks like an Excel or PDF file. Save it as CSV first, then choose the CSV file.")));
+      if (text.startsWith("%PDF")) return await openPdf(file);
+      // Excel files are not text: say what to do instead of showing nonsense columns.
+      if (text.startsWith("PK") || text.includes("\u0000")) {
+        return setProblem(new AppError(msg("This looks like an Excel file. Save it as CSV or PDF first, then choose that file.")));
       }
-      load(text, file.name);
+      load(parseCsv(text), file.name);
     } catch (error) {
       console.error(error);
       setProblem(new AppError(msg("The file could not be read. Check that it is still there and try again.")));
+    }
+  }
+
+  async function openPdf(file: File, password?: string) {
+    setReading(true);
+    setProblem(null);
+    try {
+      // the reader is large, so it is fetched only now
+      const [{ isLocked, readPdf }, { toTable }] = await Promise.all([import("./pdf"), import("./table")]).catch((error) => {
+        console.error(error);
+        throw new AppError(msg("The PDF reader could not be loaded. Check your connection and try again."));
+      });
+      let pages;
+      try {
+        pages = await readPdf(file, password);
+      } catch (error) {
+        if (isLocked(error)) return setLocked({ file, wrong: password !== undefined });
+        throw error;
+      }
+      if (pages.every((words) => words.length === 0)) {
+        throw new AppError(msg("This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app."));
+      }
+      const table = toTable(pages);
+      if (!table) throw new AppError(msg("No list of transactions was found in this PDF. Export your statement as CSV instead."));
+      load(table, file.name);
+    } catch (error) {
+      console.error(error);
+      setLocked(null);
+      setLoaded(null);
+      setProblem(error instanceof AppError ? error : new AppError(msg("The file could not be read. Check that it is still there and try again.")));
+    } finally {
+      setReading(false);
     }
   }
 
@@ -177,10 +213,10 @@ export default function StatementChecker() {
           >
             <Upload aria-hidden className="size-8 text-ink-soft" />
             <span className="font-medium">{t("Choose your statement file or drop it here")}</span>
-            <span className="text-sm text-ink-soft">{t("A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.")}</span>
+            <span className="text-sm text-ink-soft">{t("A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.")}</span>
             <input
               type="file"
-              accept=".csv,.txt,text/csv"
+              accept=".csv,.txt,.pdf,text/csv,application/pdf"
               className="sr-only"
               onChange={(event) => {
                 void open(event.target.files?.[0]);
@@ -189,8 +225,8 @@ export default function StatementChecker() {
             />
           </label>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-ink-soft">{t("In your bank's website or app, look for “Download” or “Export” and pick CSV.")}</p>
-            <Button onClick={() => load(exampleStatement(), msg("example statement"))}>
+            <p className="text-sm text-ink-soft">{t("In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.")}</p>
+            <Button onClick={() => load(parseCsv(exampleStatement()), msg("example statement"))}>
               <FileSearch aria-hidden className="size-4" /> {t("Try an example")}
             </Button>
           </div>
@@ -200,7 +236,7 @@ export default function StatementChecker() {
               className="mt-2 space-y-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                load(pasted, msg("pasted rows"));
+                load(parseCsv(pasted), msg("pasted rows"));
               }}
             >
               <label htmlFor="pasted-rows" className="block text-sm text-ink-soft">
@@ -212,6 +248,12 @@ export default function StatementChecker() {
           </details>
         </Card>
 
+        {reading && (
+          <p role="status" className="text-sm text-ink-soft">
+            {t("Reading the PDF…")}
+          </p>
+        )}
+        {locked && <PdfPassword wrong={locked.wrong} busy={reading} onSubmit={(password) => void openPdf(locked.file, password)} />}
         {problem && <ErrorNote error={problem} />}
         {report?.failed && (
           <ErrorNote error={new AppError(msg("This statement could not be checked. Try another export from your bank."))} />

@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "载入银行或信用卡账单。异常付款、重复扣款和涨价会连同原因一起列出。",
  "Your file is read inside this browser tab and is never uploaded.": "文件只在本浏览器标签页内读取，绝不上传。",
  "Choose your statement file or drop it here": "选择账单文件或拖放到这里",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "包含日期、说明和金额的 CSV（逗号分隔值）文件。三个月或更长效果最好。",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "在银行网站或应用中找到“下载”或“导出”，选择 CSV。",
  "example statement": "示例账单",
  "Try an example": "试用示例",
  "Payments checked": "已检查付款",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "冻结银行卡或钱包，并修改密码和 PIN 码。",
  "Keep the message and note the time: the bank and the police will ask.": "保留这条消息并记下时间：银行和警方会询问。",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "警示来自固定规则。另有一个从 {count} 条真实消息中学习的模型，用来区分企业消息和个人消息；在预留的消息上，它把 {english} 的英文个人消息和 {egypt} 的埃及个人消息误判了。两者都无法知道消息究竟是谁发的。",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "在安卓手机上，从浏览器菜单安装本网站。之后即可把可疑消息直接分享给它。"
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "在安卓手机上，从浏览器菜单安装本网站。之后即可把可疑消息直接分享给它。",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "这看起来是 Excel 文件。请先另存为 CSV 或 PDF，再选择该文件。",
+ "The PDF reader could not be loaded. Check your connection and try again.": "无法加载 PDF 阅读器。请检查网络后重试。",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "这个 PDF 只有页面图片，没有可读取的文字。请从银行网站或应用下载对账单。",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "在这个 PDF 中没有找到交易列表。请改为导出 CSV 格式的对账单。",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "PDF 对账单，或包含日期、摘要和金额的 CSV 文件。三个月或更长的数据效果最好。",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "在银行网站或应用中找到“下载”或“导出”，选择 CSV 或 PDF。",
+ "Reading the PDF…": "正在读取 PDF…",
+ "This PDF is locked": "这个 PDF 已加密",
+ "Password of the PDF": "PDF 密码",
+ "It is used inside this browser tab only.": "仅在此浏览器标签页内使用。",
+ "That password did not open the file. Try again.": "该密码无法打开文件，请重试。"
 }

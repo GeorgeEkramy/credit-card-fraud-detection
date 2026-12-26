@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "Загрузите выписку по счёту или карте. Необычные платежи, двойные списания и подорожания будут показаны с причиной.",
  "Your file is read inside this browser tab and is never uploaded.": "Файл читается только в этой вкладке и никуда не отправляется.",
  "Choose your statement file or drop it here": "Выберите файл выписки или перетащите сюда",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "Файл CSV (значения через запятую) с датой, описанием и суммой. Лучше всего за три месяца и больше.",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "На сайте или в приложении банка найдите «Скачать» или «Экспорт» и выберите CSV.",
  "example statement": "пример выписки",
  "Try an example": "Попробовать пример",
  "Payments checked": "Проверено платежей",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "Заблокируйте карту или кошелёк и смените пароль и ПИН-код.",
  "Keep the message and note the time: the bank and the police will ask.": "Сохраните сообщение и запишите время: банк и полиция об этом спросят.",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "Предупреждения — это постоянные правила. Отдельно модель, обученная на {count} настоящих сообщениях, отличает деловые сообщения от личных; на отложенных сообщениях она ошибочно отметила {english} личных английских и {egypt} египетских. Ни то ни другое не может знать, кто на самом деле отправил сообщение.",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "На телефоне Android установите этот сайт через меню браузера. Тогда подозрительное сообщение можно отправить в него через «Поделиться»."
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "На телефоне Android установите этот сайт через меню браузера. Тогда подозрительное сообщение можно отправить в него через «Поделиться».",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "Похоже, это файл Excel. Сначала сохраните его как CSV или PDF и выберите этот файл.",
+ "The PDF reader could not be loaded. Check your connection and try again.": "Не удалось загрузить средство чтения PDF. Проверьте подключение и попробуйте снова.",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "В этом PDF только изображения страниц, читать нечего. Скачайте выписку на сайте или в приложении банка.",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "В этом PDF не найден список операций. Выгрузите выписку в формате CSV.",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "Выписка в PDF или файл CSV с датой, описанием и суммой. Лучше всего — три месяца и больше.",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "На сайте или в приложении банка найдите «Скачать» или «Экспорт» и выберите CSV или PDF.",
+ "Reading the PDF…": "Читаем PDF…",
+ "This PDF is locked": "Этот PDF защищён паролем",
+ "Password of the PDF": "Пароль от PDF",
+ "It is used inside this browser tab only.": "Он используется только в этой вкладке браузера.",
+ "That password did not open the file. Try again.": "Этот пароль не открыл файл. Попробуйте ещё раз."
 }

@@ -10,8 +10,6 @@
  "Load a statement from your bank or card. Unusual payments, double charges and price rises are listed with the reason.": "अपने बैंक या कार्ड का स्टेटमेंट खोलें। असामान्य भुगतान, दोहरी कटौती और दाम बढ़ोतरी कारण सहित दिखाई जाती है।",
  "Your file is read inside this browser tab and is never uploaded.": "आपकी फ़ाइल इसी ब्राउज़र टैब में पढ़ी जाती है और कभी अपलोड नहीं होती।",
  "Choose your statement file or drop it here": "अपनी स्टेटमेंट फ़ाइल चुनें या यहाँ छोड़ें",
- "A CSV (comma-separated values) file with a date, a description and an amount. Three months or more works best.": "तारीख़, विवरण और राशि वाली CSV (कॉमा से अलग मान) फ़ाइल। तीन महीने या अधिक सबसे अच्छा है।",
- "In your bank's website or app, look for “Download” or “Export” and pick CSV.": "अपने बैंक की वेबसाइट या ऐप में “Download” या “Export” खोजें और CSV चुनें।",
  "example statement": "उदाहरण स्टेटमेंट",
  "Try an example": "उदाहरण आज़माएँ",
  "Payments checked": "जाँचे गए भुगतान",
@@ -652,5 +650,16 @@
  "Block the card or wallet, and change the password and PIN.": "कार्ड या वॉलेट ब्लॉक करें, और पासवर्ड व पिन बदलें।",
  "Keep the message and note the time: the bank and the police will ask.": "संदेश सँभालकर रखें और समय लिख लें: बैंक और पुलिस पूछेंगे।",
  "The warnings are fixed rules. Separately, a model that learned from {count} real messages tells business messages from personal ones; on messages kept aside it wrongly marked {english} of personal English ones and {egypt} of Egyptian ones. Neither can know who really sent a message.": "चेतावनियाँ तय नियम हैं। अलग से, {count} असली संदेशों से सीखा एक मॉडल कंपनी के संदेशों को निजी संदेशों से अलग करता है; अलग रखे गए संदेशों पर उसने {english} निजी अंग्रेज़ी और {egypt} मिस्र के संदेशों को गलत चिह्नित किया। इनमें से कोई नहीं जान सकता कि संदेश वास्तव में किसने भेजा।",
- "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "Android फ़ोन पर ब्राउज़र मेन्यू से इस साइट को इंस्टॉल करें। फिर आप कोई संदिग्ध संदेश सीधे इसमें साझा कर सकते हैं।"
+ "On an Android phone, install this site from the browser menu. You can then share a suspicious message straight to it.": "Android फ़ोन पर ब्राउज़र मेन्यू से इस साइट को इंस्टॉल करें। फिर आप कोई संदिग्ध संदेश सीधे इसमें साझा कर सकते हैं।",
+ "This looks like an Excel file. Save it as CSV or PDF first, then choose that file.": "यह Excel फ़ाइल लगती है। पहले इसे CSV या PDF के रूप में सहेजें, फिर वह फ़ाइल चुनें।",
+ "The PDF reader could not be loaded. Check your connection and try again.": "PDF रीडर लोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
+ "This PDF holds only pictures of pages, so there is no text to read. Download the statement from your bank's website or app.": "इस PDF में केवल पन्नों की तस्वीरें हैं, इसलिए पढ़ने को कोई टेक्स्ट नहीं है। अपने बैंक की वेबसाइट या ऐप से स्टेटमेंट डाउनलोड करें।",
+ "No list of transactions was found in this PDF. Export your statement as CSV instead.": "इस PDF में लेन-देन की कोई सूची नहीं मिली। इसके बजाय अपना स्टेटमेंट CSV में निकालें।",
+ "A PDF statement or a CSV file with a date, a description and an amount. Three months or more works best.": "तारीख, विवरण और रकम वाला PDF स्टेटमेंट या CSV फ़ाइल। तीन महीने या अधिक सबसे अच्छा रहता है।",
+ "In your bank's website or app, look for “Download” or “Export” and pick CSV or PDF.": "अपने बैंक की वेबसाइट या ऐप में “डाउनलोड” या “एक्सपोर्ट” खोजें और CSV या PDF चुनें।",
+ "Reading the PDF…": "PDF पढ़ा जा रहा है…",
+ "This PDF is locked": "यह PDF लॉक है",
+ "Password of the PDF": "PDF का पासवर्ड",
+ "It is used inside this browser tab only.": "इसका उपयोग केवल इसी ब्राउज़र टैब में होता है।",
+ "That password did not open the file. Try again.": "इस पासवर्ड से फ़ाइल नहीं खुली। फिर कोशिश करें।"
 }

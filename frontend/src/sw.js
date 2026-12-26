@@ -35,10 +35,17 @@ self.addEventListener("fetch", (event) => {
   if (origin !== location.origin) return;
   if (request.method === "POST" && pathname === "/share") return event.respondWith(shared(request));
   // Only the site's own files. What the API answers belongs to the signed-in person and is never kept.
-  if (request.method !== "GET" || (request.mode !== "navigate" && !FILES.includes(pathname))) return;
+  const built = pathname.startsWith("/assets/"); // the name changes whenever the content does
+  if (request.method !== "GET" || (!built && request.mode !== "navigate" && !FILES.includes(pathname))) return;
   event.respondWith(
-    pathname.startsWith("/assets/") // the name changes whenever the content does
-      ? caches.match(pathname).then((kept) => kept ?? fetch(request))
+    built
+      ? caches.match(pathname).then((kept) => kept ?? fetchAndKeep(request, pathname))
       : fetch(request).catch(async () => (await caches.match(pathname)) ?? caches.match("/")),
   );
 });
+
+async function fetchAndKeep(request, pathname) {
+  const answer = await fetch(request);
+  if (answer.ok) await (await caches.open(CACHE)).put(pathname, answer.clone());
+  return answer;
+}
