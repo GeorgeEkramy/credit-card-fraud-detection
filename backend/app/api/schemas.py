@@ -33,12 +33,40 @@ class LoginRequest(Strict):
     password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
+OldPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+class RegisterRequest(Strict):
+    username: Username
+    password: Password
+
+
+class ResetRequest(Strict):
+    username: Username
+    recovery_code: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    new_password: Password
+
+
+class PasswordChange(Strict):
+    current_password: OldPassword
+    new_password: Password
+
+
+class PasswordConfirm(Strict):
+    password: OldPassword
+
+
+class RecoveryCodeResponse(BaseModel):
+    recovery_code: str
+
+
 class SessionResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105
     expires_in: int
     username: str
     role: Role
+    recovery_code: str | None = None  # shown once, when an account is made or reset
 
 
 class UserCreate(Strict):

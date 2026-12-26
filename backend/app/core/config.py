@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     artifacts_dir: str = "artifacts"
     static_dir: str = ""  # serve the built web app from here too (one-container hosting)
     demo: bool = False  # let visitors enter a shared analyst account without a password
+    signup: bool = False  # let anyone create an account; each then sees only their own records
 
     jwt_secret: SecretStr = SecretStr("")
     access_token_minutes: int = Field(15, ge=1, le=60)
@@ -37,6 +38,7 @@ class Settings(BaseSettings):
     limit_login: str = "10/minute"
     limit_predict: str = "120/minute"
     limit_batch: str = "10/minute"
+    limit_signup: str = "5/hour"
     max_body_bytes: int = 2_000_000
     max_batch_size: int = Field(1000, ge=1, le=10_000)
 

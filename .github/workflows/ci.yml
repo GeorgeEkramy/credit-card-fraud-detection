@@ -70,6 +70,8 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
             echo "FRAUD_JWT_SECRET=$(openssl rand -hex 32)"
             echo "FRAUD_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+            echo "FRAUD_SIGNUP=true"
+            echo "FRAUD_LIMIT_SIGNUP=100/hour" # the audit signs up once per screen size
           } >> "$GITHUB_ENV"
       - name: Start three API replicas behind the proxy
         run: docker compose up --detach --build --wait --wait-timeout 240
@@ -94,7 +96,7 @@ jobs:
           sleep 10
           docker run --detach --name hosted --network hosted --publish 8090:8000 \
             -e DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@hosted-db:5432/postgres" \
-            -e FRAUD_JWT_SECRET -e FRAUD_ADMIN_PASSWORD -e FRAUD_DEMO=true hosted
+            -e FRAUD_JWT_SECRET -e FRAUD_ADMIN_PASSWORD -e FRAUD_DEMO=true -e FRAUD_SIGNUP hosted
           for _ in $(seq 60); do curl --fail --silent http://localhost:8090/healthz && break; sleep 2; done
           python3 deploy/smoke_test.py http://localhost:8090 || { docker logs --tail=100 hosted; exit 1; }
           docker rm --force hosted hosted-db

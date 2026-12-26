@@ -17,6 +17,7 @@ const History = lazy(() => import("./pages/History"));
 const Monitoring = lazy(() => import("./pages/Monitoring"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Insights = lazy(() => import("./pages/Insights"));
+const Account = lazy(() => import("./pages/Account"));
 
 export default function App() {
   const { session, restoring } = useAuth();
@@ -32,7 +33,10 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={session ? <Overview /> : <Navigate to="/statement" replace />} />
           <Route path="statement" element={<Statement />} />
-          <Route path="login" element={session ? <Navigate to="/" replace /> : <Login />} />
+          {(["login", "register", "reset"] as const).map((mode) => (
+            <Route key={mode} path={mode} element={session ? <Navigate to="/" replace /> : <Login key={mode} start={mode} />} />
+          ))}
+          <Route path="account" element={account(<Account />)} />
           <Route path="score" element={account(<Score />)} />
           <Route path="guard" element={account(<Guard />)} />
           <Route path="batch" element={account(<Batch />)} />

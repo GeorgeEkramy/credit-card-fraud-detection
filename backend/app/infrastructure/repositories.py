@@ -3,11 +3,11 @@
 from dataclasses import asdict
 from datetime import UTC, datetime
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..domain.entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, User, Verdict
-from .db import AuditRow, GuardRow, PolicyRow, PredictionRow, RefreshTokenRow, UserRow
+from .db import AuditRow, GuardRow, PolicyRow, PredictionRow, RecoveryRow, RefreshTokenRow, UserRow
 
 
 def _user(row: UserRow) -> User:
@@ -34,6 +34,40 @@ class SqlUserRepository:
 
     def all(self):
         return [_user(row) for row in self._session.scalars(select(UserRow).order_by(UserRow.id))]
+
+    def taken(self, username):
+        query = select(UserRow.id).where(func.lower(UserRow.username) == username.lower())
+        return self._session.scalar(query) is not None
+
+    def set_password(self, user_id, password_hash):
+        self._session.execute(
+            update(UserRow).where(UserRow.id == user_id).values(password_hash=password_hash)
+        )
+        self._session.commit()
+
+
+class SqlAccountStore:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def recovery_digest(self, user_id):
+        row = self._session.get(RecoveryRow, user_id)
+        return row.digest if row else None
+
+    def set_recovery_digest(self, user_id, digest):
+        self._session.merge(RecoveryRow(user_id=user_id, digest=digest))
+        self._session.commit()
+
+    def erase(self, user):
+        for statement in (
+            delete(PredictionRow).where(PredictionRow.created_by == user.username),
+            delete(GuardRow).where(GuardRow.created_by == user.username),
+            delete(RefreshTokenRow).where(RefreshTokenRow.user_id == user.id),
+            delete(RecoveryRow).where(RecoveryRow.user_id == user.id),
+            delete(UserRow).where(UserRow.id == user.id),
+        ):
+            self._session.execute(statement)
+        self._session.commit()
 
 
 class SqlRefreshTokenStore:
@@ -76,8 +110,17 @@ def _prediction(row: PredictionRow) -> Prediction:
 
 
 class SqlPredictionRepository:
-    def __init__(self, session: Session):
-        self._session = session
+    """``owner`` limits everything read or changed to one account's records; None means all."""
+
+    def __init__(self, session: Session, owner: str | None = None):
+        self._session, self._owner = session, owner
+
+    def _mine(self, query):
+        return query if self._owner is None else query.where(PredictionRow.created_by == self._owner)
+
+    def _row(self, prediction_id):
+        row = self._session.get(PredictionRow, prediction_id)
+        return row if row and self._owner in (None, row.created_by) else None
 
     def add_many(self, predictions):
         rows = [
@@ -89,12 +132,12 @@ class SqlPredictionRepository:
         return [_prediction(row) for row in rows]
 
     def get(self, prediction_id):
-        row = self._session.get(PredictionRow, prediction_id)
+        row = self._row(prediction_id)
         return _prediction(row) if row else None
 
     def search(self, flagged, offset, limit):
-        query = select(PredictionRow)
-        count = select(func.count()).select_from(PredictionRow)
+        query = self._mine(select(PredictionRow))
+        count = self._mine(select(func.count()).select_from(PredictionRow))
         if flagged is not None:
             query = query.where(PredictionRow.flagged.is_(flagged))
             count = count.where(PredictionRow.flagged.is_(flagged))
@@ -102,7 +145,7 @@ class SqlPredictionRepository:
         return Page([_prediction(row) for row in rows], self._session.scalar(count))
 
     def review(self, prediction_id, verdict, note, reviewer):
-        row = self._session.get(PredictionRow, prediction_id)
+        row = self._row(prediction_id)
         if not row:
             return None
         row.verdict, row.note, row.reviewed_by = verdict.value, note, reviewer
@@ -110,22 +153,21 @@ class SqlPredictionRepository:
         return _prediction(row)
 
     def recent_transactions(self, limit):
-        query = select(PredictionRow.transaction).order_by(PredictionRow.id.desc()).limit(limit)
+        query = self._mine(select(PredictionRow.transaction)).order_by(PredictionRow.id.desc()).limit(limit)
         return list(self._session.scalars(query))
 
     def summary(self):
         def total_where(condition, value=1):
             return func.coalesce(func.sum(case((condition, value), else_=0)), 0)
 
-        total, alerts, amount, reviewed, confirmed = self._session.execute(
-            select(
-                func.count(),
-                total_where(PredictionRow.flagged),
-                total_where(PredictionRow.flagged, PredictionRow.amount),
-                func.count(PredictionRow.verdict),
-                total_where(PredictionRow.verdict == Verdict.CONFIRMED_FRAUD.value),
-            )
-        ).one()
+        query = select(
+            func.count(),
+            total_where(PredictionRow.flagged),
+            total_where(PredictionRow.flagged, PredictionRow.amount),
+            func.count(PredictionRow.verdict),
+            total_where(PredictionRow.verdict == Verdict.CONFIRMED_FRAUD.value),
+        ).select_from(PredictionRow)
+        total, alerts, amount, reviewed, confirmed = self._session.execute(self._mine(query)).one()
         return {
             "scored": total,
             "flagged": alerts,
@@ -150,8 +192,9 @@ class SqlAuditLog:
         )
         self._session.commit()
 
-    def recent(self, limit):
-        rows = self._session.scalars(select(AuditRow).order_by(AuditRow.id.desc()).limit(limit))
+    def recent(self, limit, actor=None):
+        query = select(AuditRow).order_by(AuditRow.id.desc()).limit(limit)
+        rows = self._session.scalars(query if actor is None else query.where(AuditRow.actor == actor))
         return [
             AuditEvent(r.actor, r.action, r.detail, r.ip, r.at.replace(tzinfo=r.at.tzinfo or UTC))
             for r in rows
@@ -178,8 +221,13 @@ def _guard_decision(row: GuardRow) -> GuardDecision:
 
 
 class SqlCardHistory:
-    def __init__(self, session: Session):
-        self._session = session
+    """With an ``owner``, a card token means that account's card: nobody else can read or add to it."""
+
+    def __init__(self, session: Session, owner: str | None = None):
+        self._session, self._owner = session, owner
+
+    def _mine(self, query):
+        return query if self._owner is None else query.where(GuardRow.created_by == self._owner)
 
     def before(self, card_id, at, since):
         query = (
@@ -192,7 +240,7 @@ class SqlCardHistory:
             .order_by(GuardRow.at.desc())
             .limit(2_000)  # enough for the busiest real card; bounds the work one request can ask for
         )
-        rows = self._session.scalars(query).all()
+        rows = self._session.scalars(self._mine(query)).all()
         return [_guard_decision(row).payment for row in reversed(rows)]
 
     def add(self, decision):
@@ -204,7 +252,8 @@ class SqlCardHistory:
         return _guard_decision(row)
 
     def recent(self, limit):
-        rows = self._session.scalars(select(GuardRow).order_by(GuardRow.id.desc()).limit(limit))
+        query = self._mine(select(GuardRow)).order_by(GuardRow.id.desc()).limit(limit)
+        rows = self._session.scalars(query)
         return [_guard_decision(row) for row in rows]
 
 

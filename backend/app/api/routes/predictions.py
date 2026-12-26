@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
 from pydantic import ValidationError
 
 from ...core.errors import InvalidInputError
-from ...infrastructure.repositories import SqlPredictionRepository
 from ...services.scoring import ScoringService
-from ..deps import User, predictions_repository, scoring_service, user_limit
+from ..deps import Predictions as History
+from ..deps import User, scoring_service, user_limit
 from ..schemas import (
     BatchRequest,
     BatchResponse,
@@ -23,7 +23,6 @@ from ..schemas import (
 
 router = APIRouter(prefix="/predictions", tags=["predictions"])
 Scoring = Annotated[ScoringService, Depends(scoring_service)]
-History = Annotated[SqlPredictionRepository, Depends(predictions_repository)]
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 

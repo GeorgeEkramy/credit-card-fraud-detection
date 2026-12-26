@@ -15,7 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import bootstrap
 from .api.messages import explain
-from .api.routes import admin, auth, guard, health, model, predictions
+from .api.routes import account, admin, auth, guard, health, model, predictions
 from .core.config import Settings, get_settings
 from .core.errors import AppError, ConflictError, InvalidInputError, UnavailableError
 from .core.logging import configure_logging, request_id
@@ -73,7 +73,8 @@ def create_app(
     app.add_middleware(ObservabilityMiddleware)
 
     _add_error_handlers(app)
-    for router in (auth.router, predictions.router, guard.router, model.router, admin.router):
+    routers = (auth, account, predictions, guard, model, admin)
+    for router in (module.router for module in routers):
         app.include_router(router, prefix="/api/v1")
     app.include_router(health.router)
 

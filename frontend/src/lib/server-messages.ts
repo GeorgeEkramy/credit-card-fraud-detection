@@ -2,6 +2,13 @@
 import { msg } from "../i18n";
 
 export const SERVER_MESSAGES = [
+  msg("Creating accounts is turned off on this server."),
+  msg("The username or recovery code is not correct."),
+  msg("The current password is not correct."),
+  msg("The demo account cannot be changed. Create your own account."),
+  msg("An administrator account cannot be deleted here."),
+  msg("Choose a password that is not your username."),
+  msg("Current password"), msg("New password"), msg("Recovery code"),
   msg("The demo is not open on this server."),
   msg("The request could not be completed."),
   msg("Please sign in again."),

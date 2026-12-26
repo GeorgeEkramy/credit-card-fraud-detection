@@ -70,6 +70,19 @@ def new_refresh_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"  # no 0/O, 1/I/L or U, which get misread
+
+
+def new_recovery_code() -> str:
+    """About 98 random bits, written in groups so that a person can copy it."""
+    return "-".join("".join(secrets.choice(_CODE_ALPHABET) for _ in range(5)) for _ in range(4))
+
+
+def recovery_digest(code: str) -> str:
+    """Spaces, dashes and small letters do not matter. Too random to guess, so a fast hash is enough."""
+    return token_digest("".join(c for c in code.upper() if c.isalnum()))
+
+
 def token_digest(token: str) -> str:
     """Refresh tokens are stored hashed: a database leak does not leak sessions."""
     return hashlib.sha256(token.encode()).hexdigest()

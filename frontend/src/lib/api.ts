@@ -95,14 +95,39 @@ export async function login(username: string, password: string): Promise<Session
   );
 }
 
-/** Whether this server lets visitors look around without an account. */
-export async function demoAvailable(): Promise<boolean> {
-  const response = await call("/auth/demo", {});
-  return response.ok && (await read<{ available?: boolean }>(response)).available === true;
+/** What this server lets a visitor do: try the shared demo, create an account. */
+export async function authOptions(): Promise<{ demo: boolean; signup: boolean }> {
+  const response = await call("/auth/options", {});
+  const body = response.ok ? await read<{ demo?: boolean; signup?: boolean }>(response) : {};
+  return { demo: body.demo === true, signup: body.signup === true };
 }
 
 export async function demoLogin(): Promise<Session> {
   return signedIn(await call("/auth/demo", { method: "POST", headers: CSRF_HEADERS }));
+}
+
+const withBody = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { ...CSRF_HEADERS, "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export async function register(username: string, password: string): Promise<Session> {
+  return signedIn(await call("/auth/register", withBody({ username, password })));
+}
+
+export async function resetPassword(username: string, recovery_code: string, new_password: string): Promise<Session> {
+  return signedIn(await call("/auth/reset", withBody({ username, recovery_code, new_password })));
+}
+
+/** Other devices are signed out; this one gets a new session. */
+export async function changePassword(current_password: string, new_password: string): Promise<void> {
+  accessToken = (await post<Session>("/auth/password", { current_password, new_password })).access_token;
+}
+
+export async function deleteAccount(password: string): Promise<void> {
+  await authorised("/auth/delete", withBody({ password }));
+  accessToken = null;
 }
 
 export async function logout(): Promise<void> {

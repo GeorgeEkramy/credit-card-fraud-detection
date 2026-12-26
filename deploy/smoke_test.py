@@ -7,6 +7,7 @@ The last check uses up the sign-in rate limit, so wait a minute before running i
 
 import json
 import os
+import secrets
 import sys
 import urllib.error
 import urllib.request
@@ -65,6 +66,16 @@ for _ in range(20):  # spread requests over the replicas
     request("GET", "/api/v1/predictions/summary", headers=auth)
 history = json.loads(request("GET", "/api/v1/predictions?size=1", headers=auth)[2])
 check("history is shared by replicas", history["total"] >= len(samples))
+
+if json.loads(request("GET", "/api/v1/auth/options")[2])["signup"]:
+    person = {"username": f"smoke-{secrets.token_hex(4)}", "password": secrets.token_urlsafe(18)}
+    status, _, body = request("POST", "/api/v1/auth/register", person, {"X-Requested-With": "fraud-console"})
+    check("anyone can sign up", status == 201 and json.loads(body)["recovery_code"])
+    mine = {"Authorization": f"Bearer {json.loads(body)['access_token']}"}
+    theirs = json.loads(request("GET", "/api/v1/predictions", headers=mine)[2])
+    check("a new account sees nobody else's records", theirs["total"] == 0)
+    gone = request("POST", "/api/v1/auth/delete", {"password": person["password"]}, mine)[0]
+    check("and can be deleted", gone == 204)
 
 payment = {"card_id": "smoke-test-card", "amount": 25, "merchant": "Corner Market", "category": "grocery_pos"}
 status, _, body = request("POST", "/api/v1/guard/score", payment, auth)

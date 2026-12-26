@@ -7,6 +7,14 @@ import { Button, cx, LanguagePicker, Loading, ThemeToggle } from "./ui";
 import { notify } from "../lib/notify";
 import { msg, t, useLanguage } from "../i18n";
 
+// Reached from the menu's foot, not listed in it, but they need a title too.
+const OTHER_TITLES: Record<string, string> = {
+  "/login": msg("Sign in"),
+  "/register": msg("Create account"),
+  "/reset": msg("Reset your password"),
+  "/account": msg("My account"),
+};
+
 const PAGES = [
   { to: "/statement", label: msg("My statement"), icon: FileSearch },
   { to: "/", label: msg("Overview"), icon: LayoutDashboard },
@@ -29,7 +37,7 @@ export function Layout() {
 
   // Screen reader and keyboard users should land on the new page, not stay in the menu.
   useEffect(() => {
-    document.title = `${t(PAGES.find((page) => page.to === pathname)?.label ?? (pathname === "/login" ? msg("Sign in") : msg("Console")))} · Sentinel`;
+    document.title = `${t(PAGES.find((page) => page.to === pathname)?.label ?? OTHER_TITLES[pathname] ?? msg("Console"))} · Sentinel`;
   }, [pathname, language]); // apart from the focus below: choosing a language must not move it
 
   useEffect(() => {
@@ -87,10 +95,10 @@ export function Layout() {
           </nav>
           <div className="flex items-center gap-2 border-t border-line p-3">
             {session ? (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{session.username}</p>
-                <p className="text-xs text-ink-soft">{session.role === "admin" ? t("Administrator") : t("Analyst")}</p>
-              </div>
+              <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 hover:bg-raised">
+                <span className="truncate text-sm font-medium">{session.username}</span>
+                <span className="truncate text-xs text-ink-soft underline">{t("My account")}</span>
+              </Link>
             ) : (
               <Link to="/login" onClick={() => setOpen(false)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm font-medium">
                 <LogIn aria-hidden className="size-4 rtl:-scale-x-100" /> {t("Sign in")}

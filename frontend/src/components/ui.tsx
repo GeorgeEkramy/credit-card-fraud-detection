@@ -1,5 +1,5 @@
 /** Small, accessible building blocks shared by every page. */
-import { AlertTriangle, CheckCircle2, Inbox, LoaderCircle, Moon, ShieldAlert, Sun } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, Inbox, LoaderCircle, Moon, ShieldAlert, Sun } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useId, useState } from "react";
 import { LANGUAGES, type Language, msg, setLanguage, t, useLanguage } from "../i18n";
@@ -75,6 +75,38 @@ export function Field({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputEle
         {label}
       </label>
       <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} className={control} {...rest} />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-ink-soft">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A password box whose text can be shown, so that long passwords are easy to type. */
+export function PasswordField(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: string }) {
+  const [reveal, setReveal] = useState(false);
+  const id = useId();
+  const { label, hint, ...rest } = props;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+        {label}
+      </label>
+      {/* Beside the box, not over it: nothing may cover part of the focused field. */}
+      <div className="flex gap-2">
+        <input id={id} type={reveal ? "text" : "password"} aria-describedby={hint ? `${id}-hint` : undefined} className={cx(control, "min-w-0")} maxLength={128} {...rest} />
+        <button
+          type="button"
+          aria-label={reveal ? t("Hide password") : t("Show password")}
+          aria-pressed={reveal}
+          onClick={() => setReveal(!reveal)}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line text-ink-soft"
+        >
+          {reveal ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+        </button>
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-xs text-ink-soft">
           {hint}

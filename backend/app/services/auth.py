@@ -37,7 +37,7 @@ class AuthService:
             self._audit.record(AuditEvent(username, "login_failed", ip=ip))
             raise AuthenticationError("The username or password is not correct.")
         self._audit.record(AuditEvent(username, "login", ip=ip))
-        return self._open_session(user)
+        return self.open_session(user)
 
     def demo_login(self, ip: str) -> Session:
         """The shared visitor account. An administrator closes the demo by disabling it."""
@@ -45,7 +45,7 @@ class AuthService:
         if not user or not user.active or user.role != Role.ANALYST:
             raise NotFoundError("The demo is not open on this server.")
         self._audit.record(AuditEvent(DEMO_USERNAME, "demo_login", ip=ip))
-        return self._open_session(user)
+        return self.open_session(user)
 
     def refresh(self, refresh_token: str, ip: str) -> Session:
         """Rotate: every refresh token works once. Reuse means it was stolen."""
@@ -57,7 +57,7 @@ class AuthService:
             self._refresh.revoke_all(user.id)
             self._audit.record(AuditEvent(user.username, "refresh_token_reuse", ip=ip))
             raise AuthenticationError("Your session has ended. Please sign in again.")
-        return self._open_session(user)
+        return self.open_session(user)
 
     def logout(self, refresh_token: str) -> None:
         self._refresh.consume(token_digest(refresh_token))
@@ -69,7 +69,7 @@ class AuthService:
         self._audit.record(AuditEvent(actor, "user_created", f"{username} ({role})"))
         return user
 
-    def _open_session(self, user: User) -> Session:
+    def open_session(self, user: User) -> Session:
         refresh_token = new_refresh_token()
         self._refresh.add(token_digest(refresh_token), user.id, datetime.now(UTC) + self._refresh_lifetime)
         return Session(user, self._tokens.issue(user), refresh_token)

@@ -45,7 +45,7 @@ def test_nothing_outside_the_web_folder_or_internal_is_served(hosted):
 
 
 def test_a_visitor_enters_the_demo_as_an_analyst_only(hosted):
-    assert hosted.get("/api/v1/auth/demo").json() == {"available": True}
+    assert hosted.get("/api/v1/auth/options").json() == {"demo": True, "signup": False}
     assert hosted.post("/api/v1/auth/demo").status_code == 403  # another site cannot do it for someone
 
     session = hosted.post("/api/v1/auth/demo", headers=CSRF).json()
@@ -60,13 +60,14 @@ def test_a_visitor_reads_the_admin_screens_without_seeing_other_people(hosted):
     session = hosted.post("/api/v1/auth/demo", headers=CSRF).json()
     token = {"Authorization": f"Bearer {session['access_token']}"}
 
-    assert hosted.get("/api/v1/users", headers=token).status_code == 200
+    users = hosted.get("/api/v1/users", headers=token).json()
+    assert [u["username"] for u in users] == ["demo-visitor"]  # not even the administrator's name
     events = hosted.get("/api/v1/audit", headers=token).json()
-    assert events and all(e["ip"] == "" and e["action"] != "login_failed" for e in events)
+    assert events and all(e["ip"] == "" and e["actor"] == "demo-visitor" for e in events)
 
 
 def test_the_demo_is_closed_unless_asked_for(client):
-    assert client.get("/api/v1/auth/demo").json() == {"available": False}
+    assert client.get("/api/v1/auth/options").json() == {"demo": False, "signup": False}
     assert client.post("/api/v1/auth/demo", headers=CSRF).status_code == 404
 
 

@@ -10,12 +10,15 @@ LABELS = {
     "churn_penalty": "Loss from upsetting a good customer",
     "country": "Country",
     "currency": "Currency",
+    "current_password": "Current password",  # nosec B105
     "dispute_fee": "Dispute fee per chargeback",
     "gross_margin": "Gross margin",
     "merchant": "Merchant",
+    "new_password": "New password",  # nosec B105
     "note": "Note",
     "operations_overhead": "Staff cost per chargeback",
     "password": "Password",  # nosec B105
+    "recovery_code": "Recovery code",
     "reference": "Reference",
     "review_cost": "Cost of one manual review",
     "role": "Role",
