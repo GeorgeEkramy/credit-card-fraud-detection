@@ -101,7 +101,7 @@ export default function Batch() {
                     <td>
                       <Badge tone={p.flagged ? "danger" : "ok"}>{p.flagged ? "Flagged" : "Passed"}</Badge>
                     </td>
-                    <td className="font-mono text-xs">{p.contributions[0]?.feature}</td>
+                    <td className="font-mono text-xs">{p.contributions[0]?.feature ?? "—"}</td>
                   </tr>
                 ))}
               </Table>

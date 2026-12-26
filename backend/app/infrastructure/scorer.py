@@ -16,9 +16,17 @@ class EnsembleScorer:
     def score(self, raw: np.ndarray) -> list[Scored]:
         features = build_features(raw)
         probabilities = self._model.predict_proba(features)
-        contributions = self._model.contributions(features)
-        order = np.argsort(-np.abs(contributions), axis=1)[:, : self._top]
         return [
-            Scored(float(p), [(FEATURE_NAMES[i], float(row[i])) for i in top])
-            for p, row, top in zip(probabilities, contributions, order, strict=True)
+            Scored(float(p), reasons)
+            for p, reasons in zip(probabilities, self._explain(features, probabilities), strict=True)
         ]
+
+    def _explain(self, features: np.ndarray, probabilities: np.ndarray) -> list[list[tuple[str, float]]]:
+        """Explaining costs about 100 times more than scoring, so a batch explains only its alerts."""
+        reasons: list[list[tuple[str, float]]] = [[] for _ in probabilities]
+        wanted = np.flatnonzero((probabilities >= self.card["threshold"]) | (len(probabilities) == 1))
+        if wanted.size:
+            for index, row in zip(wanted, self._model.contributions(features[wanted]), strict=True):
+                top = np.argsort(-np.abs(row))[: self._top]
+                reasons[index] = [(FEATURE_NAMES[i], float(row[i])) for i in top]
+        return reasons

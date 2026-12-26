@@ -35,6 +35,8 @@ export function RiskMeter({ probability, threshold }: { probability: number; thr
 }
 
 export function Contributions({ items }: { items: Contribution[] }) {
+  if (items.length === 0)
+    return <p className="text-sm text-ink-soft">In a batch, reasons are worked out for flagged transactions only.</p>;
   const largest = Math.max(...items.map((item) => Math.abs(item.value)), 1e-9);
   return (
     <div>
