@@ -1,0 +1,266 @@
+{
+ "key": "company",
+ "version": "157b481ebd3a",
+ "created_at": "2026-12-26T06:40:52+00:00",
+ "sha256": "157b481ebd3a0eaeca00861551d36231fcc807c1171e51d18aced2a3d3002d40",
+ "source": "UCI Polish Companies Bankruptcy (2000-2013), CC BY 4.0",
+ "target": "goes bankrupt within the chosen number of years",
+ "a": 1.0028988533729601,
+ "b": 0.028140676905811093,
+ "base_rate": 0.048590303599148045,
+ "features": [
+  {
+   "name": "years_ahead",
+   "label": "Years ahead to look",
+   "kind": "choice",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "actionable": false,
+   "typical": 2,
+   "grid": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "profit_to_assets",
+   "label": "Net profit / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.049539,
+   "grid": [
+    -0.1887825,
+    -0.086369,
+    0.003575,
+    0.049539,
+    0.12848500000000002,
+    0.23844500000000002,
+    0.33424000000000004
+   ]
+  },
+  {
+   "name": "debt_to_assets",
+   "label": "Total liabilities / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.47408,
+   "grid": [
+    0.07816500000000001,
+    0.13248,
+    0.27045,
+    0.47408,
+    0.689265,
+    0.8737600000000001,
+    1.0101
+   ]
+  },
+  {
+   "name": "working_capital_to_assets",
+   "label": "Working capital / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.19423,
+   "grid": [
+    -0.3097225,
+    -0.15136,
+    0.020160499999999998,
+    0.19423,
+    0.40142,
+    0.59798,
+    0.7052
+   ]
+  },
+  {
+   "name": "current_ratio",
+   "label": "Current assets / short-term liabilities",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 1.5582,
+   "grid": [
+    0.514075,
+    0.7123689999999999,
+    1.04665,
+    1.5582,
+    2.7791,
+    5.506050000000001,
+    8.81855
+   ]
+  },
+  {
+   "name": "retained_to_assets",
+   "label": "Retained earnings / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.0,
+   "grid": [
+    -0.39315500000000003,
+    -0.161895,
+    0.0,
+    0.09125325,
+    0.30939,
+    0.4568375
+   ]
+  },
+  {
+   "name": "ebit_to_assets",
+   "label": "Earnings before interest and tax / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.059284,
+   "grid": [
+    -0.1909075,
+    -0.087429,
+    0.00599555,
+    0.059284,
+    0.15012,
+    0.273045,
+    0.37646
+   ]
+  },
+  {
+   "name": "equity_to_debt",
+   "label": "Equity / total liabilities",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 1.0603500000000001,
+   "grid": [
+    -0.023785799999999933,
+    0.13091900000000004,
+    0.4261475,
+    1.0603500000000001,
+    2.5974,
+    6.207540000000001,
+    11.056899999999994
+   ]
+  },
+  {
+   "name": "sales_to_assets",
+   "label": "Sales / total assets",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 1.1941,
+   "grid": [
+    0.568816,
+    0.820029,
+    1.0183,
+    1.1941,
+    2.066075,
+    3.17241,
+    4.093805
+   ]
+  },
+  {
+   "name": "profit_margin",
+   "label": "Net profit / sales",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 0.029857,
+   "grid": [
+    -0.163715,
+    -0.06678,
+    0.00237755,
+    0.029857,
+    0.0778545,
+    0.145826,
+    0.2037819999999999
+   ]
+  },
+  {
+   "name": "quick_ratio",
+   "label": "Current assets without inventory / short-term liabilities",
+   "kind": "number",
+   "choices": [],
+   "actionable": true,
+   "typical": 1.0202,
+   "grid": [
+    0.228772,
+    0.34671,
+    0.60369,
+    1.0202,
+    1.9034,
+    3.9896400000000036,
+    6.799379999999986
+   ]
+  }
+ ],
+ "metrics": {
+  "rows": 8523,
+  "bad": 414,
+  "base_rate": 0.048574445617740235,
+  "roc_auc": 0.7858565630244442,
+  "pr_auc": 0.22642182159289928,
+  "ks": 0.4312304631997727,
+  "brier": 0.04194195305030453
+ },
+ "calibration": [
+  {
+   "predicted": 0.003636333442727369,
+   "observed": 0.004689331770222743,
+   "rows": 853
+  },
+  {
+   "predicted": 0.007587535343078864,
+   "observed": 0.011723329425556858,
+   "rows": 853
+  },
+  {
+   "predicted": 0.011804500312617094,
+   "observed": 0.010550996483001172,
+   "rows": 853
+  },
+  {
+   "predicted": 0.01657225739692955,
+   "observed": 0.02112676056338028,
+   "rows": 852
+  },
+  {
+   "predicted": 0.022618322390661947,
+   "observed": 0.02464788732394366,
+   "rows": 852
+  },
+  {
+   "predicted": 0.030457813618921206,
+   "observed": 0.02699530516431925,
+   "rows": 852
+  },
+  {
+   "predicted": 0.0415851578100996,
+   "observed": 0.04460093896713615,
+   "rows": 852
+  },
+  {
+   "predicted": 0.05823464064700065,
+   "observed": 0.0539906103286385,
+   "rows": 852
+  },
+  {
+   "predicted": 0.0892316663457585,
+   "observed": 0.08568075117370892,
+   "rows": 852
+  },
+  {
+   "predicted": 0.2154248696317052,
+   "observed": 0.20187793427230047,
+   "rows": 852
+  }
+ ],
+ "fairness": {},
+ "drift": []
+}
