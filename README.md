@@ -435,7 +435,8 @@ curl https://your-server/api/v1/guard/score \
 ```
 
 A key works on `POST /predictions`, `/predictions/batch` and `/guard/score` and nowhere else. It is shown once and
-stored only as a digest; an account has at most five; resetting a forgotten password deletes them all.
+stored only as a keyed digest (HMAC with a server secret, so changing `FRAUD_JWT_SECRET` ends every key); an account
+has at most five; resetting a forgotten password deletes them all.
 
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.
@@ -462,7 +463,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FRAUD_JWT_SECRET` | none | Signs tokens and encrypts authenticator secrets; at least 32 characters, required in production. Changing it turns two-step codes off until reset |
+| `FRAUD_JWT_SECRET` | none | Signs tokens, encrypts authenticator secrets and keys API key digests; at least 32 characters, required in production. Changing it ends API keys and turns two-step codes off until reset |
 | `FRAUD_ADMIN_PASSWORD` | none | Creates the first administrator (12+ characters) |
 | `FRAUD_DATABASE_URL` | local SQLite | PostgreSQL in Compose and the cloud |
 | `FRAUD_RATE_LIMIT_STORAGE` | `memory://` | Redis URL, so limits hold across replicas |

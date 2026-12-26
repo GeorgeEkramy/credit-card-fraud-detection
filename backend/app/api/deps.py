@@ -63,8 +63,10 @@ def second_factor_service(request: Request, session: DbSession) -> SecondFactorS
 Second = Annotated[SecondFactorService, Depends(second_factor_service)]
 
 
-def api_key_service(session: DbSession) -> ApiKeyService:
-    return ApiKeyService(SqlApiKeyStore(session), SqlUserRepository(session), SqlAuditLog(session))
+def api_key_service(request: Request, session: DbSession) -> ApiKeyService:
+    return ApiKeyService(
+        SqlApiKeyStore(session), SqlUserRepository(session), request.app.state.secrets, SqlAuditLog(session)
+    )
 
 
 Keys = Annotated[ApiKeyService, Depends(api_key_service)]
@@ -116,7 +118,7 @@ def current_user(
     if credentials.credentials.startswith(API_KEY_PREFIX):
         if not (request.scope["route"].openapi_extra or {}).get("x-api-key-allowed"):
             raise PermissionDeniedError("An API key can only score payments. Sign in to do this.")
-        return api_key_service(session).authenticate(credentials.credentials)
+        return api_key_service(request, session).authenticate(credentials.credentials)
     caller = request.app.state.tokens.verify(credentials.credentials)
     # A token outlives its account by minutes: a deleted or disabled account must not keep working.
     user = SqlUserRepository(session).get(caller.id)
