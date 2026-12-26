@@ -1,5 +1,7 @@
 """Turns validation failures into sentences a person can act on, never repeating what was typed."""
 
+from .credit_schemas import PRODUCTS
+
 LABELS = {
     "Amount": "Amount",
     "Time": "Time (seconds)",
@@ -56,6 +58,10 @@ SENTENCES: dict[str, tuple[str, str | None]] = {
     "unknown_currency": ("{field} is not a currency code we know.", None),
     "unknown_country": ("{field} is not a country code we know.", None),
 }
+
+
+# the inputs of the repayment-risk models, named as their forms name them
+LABELS |= {f.name: f.label for features in PRODUCTS.values() for f in features if f.name not in LABELS}
 
 
 def explain(error: dict) -> dict:

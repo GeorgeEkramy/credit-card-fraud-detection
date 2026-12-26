@@ -11,6 +11,7 @@ from ..core.errors import AuthenticationError, PermissionDeniedError, RateLimite
 from ..domain.entities import DEMO_USERNAME, Principal, Role
 from ..infrastructure.repositories import (
     SqlAccountStore,
+    SqlAssessmentHistory,
     SqlAuditLog,
     SqlCardHistory,
     SqlPolicyStore,
@@ -20,6 +21,7 @@ from ..infrastructure.repositories import (
 )
 from ..services.account import AccountService
 from ..services.auth import AuthService
+from ..services.credit import CreditService
 from ..services.guard import GuardService
 from ..services.monitoring import MonitoringService
 from ..services.scoring import ScoringService
@@ -108,6 +110,11 @@ Predictions = Annotated[SqlPredictionRepository, Depends(predictions_repository)
 
 def scoring_service(request: Request, session: DbSession, predictions: Predictions) -> ScoringService:
     return ScoringService(request.app.state.scorer, predictions, SqlAuditLog(session))
+
+
+def credit_service(request: Request, session: DbSession, owner: Owner) -> CreditService:
+    history = SqlAssessmentHistory(session, owner)
+    return CreditService(request.app.state.credit, history, SqlAuditLog(session))
 
 
 def guard_service(request: Request, session: DbSession, owner: Owner) -> GuardService:
