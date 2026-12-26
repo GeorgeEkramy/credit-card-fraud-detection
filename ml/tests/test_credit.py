@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -75,3 +78,20 @@ def test_a_cash_flow_model_orders_safe_before_risky():
 
     assert model["metrics"]["roc_auc"] > 0.9
     assert model["features"] == cashflow.FLOW
+
+
+def test_the_browser_fixture_still_matches_the_training_features():
+    """frontend/src/credit/cashflow.ts is tested against the same file, so the two cannot drift apart."""
+    path = Path(__file__).parents[2] / "frontend/src/credit/cashflow-parity.json"
+    for case in json.loads(path.read_text(encoding="utf-8")):
+        lines = case["lines"]
+        balances = [balance for _, _, balance in lines]
+        row = cashflow.features(
+            [when[:7] for when, _, _ in lines],
+            [amount for _, amount, _ in lines],
+            None if None in balances else balances,
+            case["instalment"],
+            case["amount"],
+            case["term"],
+        )
+        assert row == pytest.approx(case["features"])

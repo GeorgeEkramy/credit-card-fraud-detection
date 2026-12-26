@@ -113,7 +113,7 @@ export function features(payments: Payment[], hasTime: boolean, usual: Habits = 
 }
 
 /** Gradient-boosted trees, with each feature's share of the result (the change at every split it decided). */
-export function predict(model: Model, row: number[]): { probability: number; shares: number[] } {
+export function predict(model: Pick<Model, "trees">, row: number[]): { probability: number; shares: number[] } {
   const shares = row.map(() => 0);
   let sum = 0;
   for (const tree of model.trees) {
