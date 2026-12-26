@@ -302,5 +302,6 @@
  "Score transaction": "افحص المعاملة",
  "Nothing scored yet": "لم يُفحص شيء بعد",
  "Load an example and press “Score transaction”.": "حمّل مثالًا واضغط «افحص المعاملة».",
- "Country of your bank (how it writes dates and numbers)": "دولة بنكك (طريقة كتابة التواريخ والأرقام)"
+ "Country of your bank (how it writes dates and numbers)": "دولة بنكك (طريقة كتابة التواريخ والأرقام)",
+ "Source code and documentation on GitHub": "الشفرة المصدرية والتوثيق على GitHub"
 }

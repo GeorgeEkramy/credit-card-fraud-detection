@@ -11,6 +11,7 @@ import { locale, msg, t, useLanguage } from "../i18n";
 
 const model = data as unknown as Model & { metrics: { shown: { recall: number; precision: number } } };
 const MAX_BYTES = 5_000_000;
+const SOURCE = "https://github.com/GeorgeEkramy/credit-card-fraud-detection";
 const money = (x: number) => x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const explain = ({ text, values = {} }: Reason) => {
   const amounts = ["before", "after"];
@@ -265,6 +266,9 @@ export default function CheckPage() {
             recall: percent(model.metrics.shown.recall, 0),
             precision: percent(model.metrics.shown.precision, 0),
           })}
+          <a href={SOURCE} rel="noreferrer" className="mt-2 flex min-h-11 w-fit items-center font-medium text-brand underline">
+            {t("Source code and documentation on GitHub")}
+          </a>
         </footer>
       </main>
     </div>
