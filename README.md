@@ -280,7 +280,7 @@ flowchart LR
     pr --> code["CodeQL, Bandit, dependency audit, gitleaks"]
     pr --> stack["Three replicas end to end, accessibility audit"]
     pr --> images["Trivy and OWASP ZAP"]
-    pr --> cloud["Terraform validate for three clouds"]
+    pr --> cloud["Terraform: mocked tests, tflint, Trivy, Checkov"]
     quality & code & stack & images & cloud --> main["main"]
     main --> tag["Version tag"] --> release["Images with provenance and SBOM"]
 ```
@@ -475,9 +475,9 @@ costs, and it does not see other people's addresses. All visitors share it, so w
 ### Full infrastructure with Terraform
 
 Terraform for [AWS](infra/aws) (ECS Fargate), [Azure](infra/azure) (Container Apps) and
-[Google Cloud](infra/gcp) (Cloud Run), each with a managed database, cache and secret store. See
-[infra/README.md](infra/README.md). The configurations are validated and scanned in CI but **have not been applied
-to a live account**.
+[Google Cloud](infra/gcp) (Cloud Run): autoscaled replicas, managed database and cache with TLS, a web application
+firewall, alarms, and no passwords in the Terraform state. Every pull request lints, policy-scans and tests them
+against mocked clouds; they **have not been applied to a live account**. See [infra/README.md](infra/README.md).
 
 ## Project structure
 

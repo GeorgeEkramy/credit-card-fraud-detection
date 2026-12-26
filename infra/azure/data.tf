@@ -34,6 +34,7 @@ resource "azurerm_postgresql_flexible_server" "this" {
 resource "azurerm_postgresql_flexible_server_configuration" "this" {
   for_each = {
     "require_secure_transport"   = "on"
+    "ssl_min_protocol_version"   = "TLSv1.2"
     "log_checkpoints"            = "on"
     "log_connections"            = "on"
     "log_disconnections"         = "on"

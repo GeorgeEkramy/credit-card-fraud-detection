@@ -9,6 +9,12 @@ rule "terraform_standard_module_structure" {
   enabled = false
 }
 
+# prevent_destroy cannot follow a variable, so it would also block removing a demo. Deletion is guarded instead by
+# var.deletion_protection (a management lock) and the key vault's purge protection.
+rule "azurerm_resources_missing_prevent_destroy" {
+  enabled = false
+}
+
 plugin "aws" {
   enabled = true
   version = "0.50.0"
