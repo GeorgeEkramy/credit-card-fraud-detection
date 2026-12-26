@@ -83,6 +83,9 @@ class GuardService:
     def recent(self, limit: int) -> list[GuardDecision]:
         return self._history.recent(limit)
 
+    def tally(self) -> dict[str, int]:
+        return self._history.tally()
+
     def review(self, decision_id: int, verdict: Verdict, actor: str) -> GuardDecision:
         if not (updated := self._history.review(decision_id, verdict, actor)):
             raise NotFoundError("That transaction could not be found. It may have been removed.")

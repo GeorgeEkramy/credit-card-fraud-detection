@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { download, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { countryOptions, currencyOptions, typical } from "../lib/countries";
-import { compactMoney, dateTime, inCurrency, localNow, percent, risk } from "../lib/format";
+import { compactMoney, dateTime, inCurrency, localNow, percent, risk, whole } from "../lib/format";
 import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolicy, Verdict } from "../lib/types";
 import { Contributions } from "../components/Contributions";
 import { VerdictBadge } from "../components/Prediction";
@@ -64,6 +64,8 @@ const COSTS: { key: Cost; label: string; hint?: string; dollars?: number }[] = [
 
 const HOUR = 3_600_000;
 
+type Tally = Record<GuardAction | Verdict, number>;
+
 /** A token for a made-up card with three weeks of ordinary shopping and two large online orders just now. */
 async function exampleCard({ country, currency }: GuardPolicy): Promise<string> {
   const card = `demo-${crypto.randomUUID().slice(0, 8)}`;
@@ -86,8 +88,12 @@ export default function Guard() {
   const queries = useQueryClient();
   const policy = useQuery({ queryKey: ["guard-policy"], queryFn: () => get<GuardOutcome>("/guard/policy") });
   const recent = useQuery({ queryKey: ["guard-recent"], queryFn: () => get<GuardDecision[]>("/guard/recent?limit=10") });
+  const tally = useQuery({ queryKey: ["guard-summary"], queryFn: () => get<Tally>("/guard/summary") });
   const [form, setForm] = useState({ card_id: "", amount: "", merchant: "", category: "", currency: "" });
-  const refresh = () => void queries.invalidateQueries({ queryKey: ["guard-recent"] });
+  const refresh = () => {
+    void queries.invalidateQueries({ queryKey: ["guard-recent"] });
+    void queries.invalidateQueries({ queryKey: ["guard-summary"] });
+  };
   const review = useMutation({
     mutationFn: ({ id, verdict }: { id: number; verdict: Verdict }) => post<GuardDecision>(`/guard/${id}/review`, { verdict }, "PATCH"),
     onSuccess: () => {
@@ -191,6 +197,8 @@ export default function Guard() {
         </Card>
       </div>
 
+      {tally.data && <Summary tally={tally.data} />}
+
       <Card title={t("Recent decisions")} hint={t("Say what a held or blocked payment turned out to be: the next model can learn from it.")} className="mt-4">
         {Boolean(recent.data?.length) && (
           <Button className="mb-3" busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
@@ -236,6 +244,25 @@ export default function Guard() {
 
       <CostPolicy saved={policy.data} />
     </>
+  );
+}
+
+/** Everything decided so far, and how often a flag turned out to be right. */
+function Summary({ tally }: { tally: Tally }) {
+  const total = tally.approve + tally.review + tally.block;
+  const judged = tally.confirmed_fraud + tally.false_positive;
+  if (!total) return null;
+  return (
+    <section aria-label={t("Summary of decisions")} className="mt-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <Stat label={t("Approve")} value={whole(tally.approve)} />
+        <Stat label={t("Send to review")} value={whole(tally.review)} />
+        <Stat label={t("Block")} value={whole(tally.block)} />
+        <Stat label={t("Found to be fraud")} value={whole(tally.confirmed_fraud)} />
+        <Stat label={t("False alarms")} value={whole(tally.false_positive)} />
+      </div>
+      {judged > 0 && <p className="mt-2 text-sm text-ink-soft">{t("Of the payments you judged, {share} were fraud.", { share: percent(tally.confirmed_fraud / judged, 0) })}</p>}
+    </section>
   );
 }
 

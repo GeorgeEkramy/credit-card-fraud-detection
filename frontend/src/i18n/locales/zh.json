@@ -698,5 +698,8 @@
  "You already have the most API keys allowed. Delete one first.": "你的 API 密钥已达上限。请先删除一个。",
  "You cannot turn off your own account.": "不能停用你自己的账户。",
  "Turn off": "停用",
- "Turn on": "启用"
+ "Turn on": "启用",
+ "Summary of decisions": "决定汇总",
+ "Found to be fraud": "确认为欺诈",
+ "Of the payments you judged, {share} were fraud.": "在你判断过的付款中，{share} 是欺诈。"
 }

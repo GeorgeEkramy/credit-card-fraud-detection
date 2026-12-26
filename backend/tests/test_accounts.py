@@ -185,3 +185,18 @@ def test_an_administrator_turns_an_account_off_and_on(site):
     )
     assert turn(False, account=admin_id).status_code == 422
     assert turn(False, account=9999).status_code == 404
+
+
+def test_the_guard_summary_counts_only_ones_own_decisions(site):
+    mona, _ = register(site, "mona")
+    omar, _ = register(site, "omar")
+    decided = site.post("/api/v1/guard/score", json=payment(), headers=mona).json()
+    site.patch(f"/api/v1/guard/{decided['id']}/review", json={"verdict": "false_positive"}, headers=mona)
+    site.post("/api/v1/guard/score", json=payment(), headers=omar)
+
+    hers = site.get("/api/v1/guard/summary", headers=mona).json()
+
+    assert hers["approve"] + hers["review"] + hers["block"] == 1
+    assert hers["false_positive"] == 1 and hers["confirmed_fraud"] == 0
+    everyone = site.get("/api/v1/guard/summary", headers=login(site)).json()
+    assert everyone["approve"] + everyone["review"] + everyone["block"] == 2

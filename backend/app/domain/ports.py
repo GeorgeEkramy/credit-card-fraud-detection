@@ -87,6 +87,9 @@ class CardHistory(Protocol):
 
     def add(self, decision: GuardDecision) -> GuardDecision: ...
     def recent(self, limit: int) -> list[GuardDecision]: ...
+    def tally(self) -> dict[str, int]:
+        """How many payments got each action, and how many a person judged fraud or legitimate."""
+
     def review(self, decision_id: int, verdict: Verdict, reviewer: str) -> GuardDecision | None:
         """None if there is no such decision to be seen."""
 

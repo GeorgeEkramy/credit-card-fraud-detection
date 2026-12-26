@@ -698,5 +698,8 @@
  "You already have the most API keys allowed. Delete one first.": "У вас уже максимальное число ключей API. Сначала удалите один.",
  "You cannot turn off your own account.": "Нельзя отключить собственную учётную запись.",
  "Turn off": "Отключить",
- "Turn on": "Включить"
+ "Turn on": "Включить",
+ "Summary of decisions": "Сводка решений",
+ "Found to be fraud": "Оказались мошенничеством",
+ "Of the payments you judged, {share} were fraud.": "Из оценённых вами платежей мошенническими были {share}."
 }
