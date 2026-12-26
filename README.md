@@ -251,8 +251,24 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 | `GET /predictions`, `/predictions/{id}`, `/predictions/summary` | History and totals |
 | `PATCH /predictions/{id}/review` | Record the analyst's verdict |
 | `GET /predictions/export.csv` | Export, safe to open in a spreadsheet |
+| `POST /guard/score` | Approve, review or block one payment from the card's history |
+| `GET /guard/recent`, `/guard/policy` | Latest decisions; cost settings and what they would have done |
+| `POST /guard/policy/preview`, `PATCH /guard/policy` | Try costs; save them (administrators only) |
 | `GET /model`, `/model/samples`, `/model/drift` | Model card, example transactions, drift |
 | `GET`, `POST /users`, `GET /audit` | Administrators only |
+
+### Real-time guard
+
+Send each payment as it happens, with a token for the card (never the card number) and the time with the cardholder's
+UTC offset:
+
+```json
+{"card_id": "tok_8f3a", "amount": 890, "merchant": "Gadget Depot", "category": "shopping_net",
+ "at": "2026-05-04T23:10:00+02:00"}
+```
+
+The answer holds the probability of fraud, the cheapest action (`approve`, `review` or `block`), the expected cost of
+each and the reasons. The [model card](docs/model-card.md#real-time-guard) says how well it works, on simulated data.
 
 `/healthz`, `/readyz` and `/metrics` sit outside `/api/v1`; the proxy forwards only `/healthz` of these. Interactive
 documentation is at `/docs` outside production.
@@ -277,7 +293,7 @@ Environment variables; see [`config.py`](backend/app/core/config.py) for all of 
 
 Defences are written against the OWASP Top 10, tested, and scanned on every pull request: parameterised queries
 only, typed and bounded input, no HTML rendering of user text, CSV formula neutralising, body and rate limits,
-and model files that are never unpickled. See the [threat model](docs/security/threat-model.md), the
+model files that are never unpickled, and card numbers refused by the real-time guard. See the [threat model](docs/security/threat-model.md), the
 [review checklist](docs/security/code-review-checklist.md) and how to [report a vulnerability](SECURITY.md).
 
 ## Accessibility

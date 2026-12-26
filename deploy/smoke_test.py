@@ -66,6 +66,14 @@ for _ in range(20):  # spread requests over the replicas
 history = json.loads(request("GET", "/api/v1/predictions?size=1", headers=auth)[2])
 check("history is shared by replicas", history["total"] >= len(samples))
 
+payment = {"card_id": "smoke-test-card", "amount": 25, "merchant": "Corner Market", "category": "grocery_pos"}
+status, _, body = request("POST", "/api/v1/guard/score", payment, auth)
+check("the guard decides on a payment", status == 201 and json.loads(body)["action"] == "approve")
+later = [json.loads(request("POST", "/api/v1/guard/score", payment, auth)[2]) for _ in range(3)]
+check("card history is shared by replicas", later[-1]["history_size"] >= 3)
+status, _, body = request("POST", "/api/v1/guard/score", payment | {"card_id": "4111111111111111"}, auth)
+check("card numbers are refused and not echoed", status == 422 and b"4111111111111111" not in body)
+
 huge = b"x" * 2_100_000
 check(
     "oversized body is refused",
