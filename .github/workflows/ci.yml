@@ -88,9 +88,14 @@ jobs:
       - name: Survives losing a replica
         run: |
           docker kill "$(docker compose ps -q api | head -n 1)"
-          for _ in $(seq 20); do
-            curl --fail --silent --show-error --max-time 5 --output /dev/null http://localhost:8080/healthz
-          done
+          health() { curl --fail --silent --show-error --max-time 5 --output /dev/null http://localhost:8080/healthz; }
+          # The one request caught connecting to the dead replica as the replica list refreshes may fail.
+          failed=0
+          for _ in $(seq 20); do health || failed=$((failed + 1)); done
+          echo "failed right after the loss: $failed"
+          test "$failed" -le 1
+          sleep 12  # the list refreshes every 10 seconds; from then on nothing may fail
+          for _ in $(seq 20); do health; done
       - name: Logs
         if: failure()
         run: docker compose logs --tail=200
