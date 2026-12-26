@@ -89,6 +89,7 @@ jobs:
         with:
           scan-type: config
           scan-ref: infra
+          version: v0.77.0 # older releases cannot see settings made with for_each
           severity: LOW,MEDIUM,HIGH,CRITICAL
           exit-code: "1"
       - name: Checkov policy scan
