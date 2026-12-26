@@ -7,7 +7,9 @@ import App from "../App";
 import { Contributions, RiskMeter } from "../components/Prediction";
 import * as api from "../lib/api";
 import { AuthProvider } from "../lib/auth";
+import type { ModelCard, OperatingPoint } from "../lib/types";
 import { toCsv } from "../pages/Batch";
+import { ThresholdExplorer } from "../pages/Overview";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -72,5 +74,20 @@ describe("rendering", () => {
 
   it("builds the example CSV from the samples", () => {
     expect(toCsv([{ label: 0, transaction: { Time: 1, Amount: 2 } }])).toBe("Time,Amount\n1,2");
+  });
+});
+
+describe("threshold explorer", () => {
+  it("opens on the live threshold, not the nearest grid point", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const row = (threshold: number, fp: number) =>
+      ({ threshold, tp: 59, fp, fn: 15, tn: 100, precision: 0.5, recall: 0.8, cost: 1 }) as unknown as OperatingPoint;
+    const card = {
+      review_cost: 5,
+      curves: { thresholds: [row(0.02, 70), row(0.026, 50), row(0.5, 9)], pr: [] },
+      metrics: { test: { cost_without_model: 100, at_threshold: row(0.0254, 51) } },
+    } as unknown as ModelCard;
+    render(<ThresholdExplorer card={card} />);
+    expect(screen.getByText("False alarms").nextElementSibling).toHaveTextContent("51");
   });
 });
