@@ -14,8 +14,10 @@ COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 ENV API_UPSTREAM="api:8000 resolve" \
     TRUSTED_PROXY_CIDR=127.0.0.1/32 \
     EDGE_RATE=30r/s \
+    REAL_IP_HEADER=X-Forwarded-For \
+    FRONT_DOOR_ID=any \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
-    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|TRUSTED_PROXY_CIDR|EDGE_RATE)\$"
+    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|TRUSTED_PROXY_CIDR|EDGE_RATE|REAL_IP_HEADER|FRONT_DOOR_ID)\$"
 # The nginx user; numeric so orchestrators can verify it is not root.
 USER 101:101
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
