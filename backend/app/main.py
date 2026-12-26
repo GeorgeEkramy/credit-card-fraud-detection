@@ -63,7 +63,7 @@ def create_app(
     app.state.hasher = Argon2Hasher()
     app.state.secrets = SecretBox(settings.jwt_secret.get_secret_value())
     app.state.tokens = TokenService(settings.jwt_secret.get_secret_value(), settings.access_token_minutes)
-    app.state.limiter = build_rate_limiter(settings.rate_limit_storage)
+    app.state.limiter = build_rate_limiter(settings.rate_limit_storage, app.state.sessions)
     app.state.sender = HttpsSender()
 
     # Added innermost first: observability wraps everything, including rejections.
