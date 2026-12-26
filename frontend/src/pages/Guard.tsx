@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { dateTime, localNow, percent, risk, whole } from "../lib/format";
+import { countryOptions, currencyOptions, typical } from "../lib/countries";
+import { dateTime, inCurrency, localNow, percent, risk } from "../lib/format";
 import type { GuardAction, GuardDecision, GuardOutcome, GuardPayment, GuardPolicy } from "../lib/types";
 import { Contributions } from "../components/Prediction";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Select, Stat, Table } from "../components/ui";
@@ -36,21 +37,20 @@ const REASONS: Record<string, string> = {
 
 const TONE = { approve: "ok", review: "warn", block: "danger" } as const;
 const VERB: Record<GuardAction, string> = { approve: "Approve", review: "Send to review", block: "Block" };
-// Amounts have no currency: the costs below are in whatever currency the payments are in.
-const amount = (value: number) => value.toLocaleString("en-IE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const COSTS: { key: Exclude<keyof GuardPolicy, "card_issuer">; label: string; hint?: string; step: string }[] = [
-  { key: "gross_margin", label: "Gross margin", hint: "0.4 means 40% of a sale is profit", step: "0.01" },
-  { key: "dispute_fee", label: "Dispute fee per chargeback", step: "1" },
-  { key: "operations_overhead", label: "Staff cost per chargeback", step: "1" },
-  { key: "churn_penalty", label: "Loss from upsetting a good customer", step: "1" },
-  { key: "review_cost", label: "Cost of one manual review", step: "0.5" },
+type Cost = "gross_margin" | "dispute_fee" | "operations_overhead" | "churn_penalty" | "review_cost";
+// `dollars` is the usual figure in the United States; other countries get the equivalent in their own money.
+const COSTS: { key: Cost; label: string; hint?: string; dollars?: number }[] = [
+  { key: "gross_margin", label: "Gross margin", hint: "0.4 means 40% of a sale is profit" },
+  { key: "dispute_fee", label: "Dispute fee per chargeback", dollars: 30 },
+  { key: "operations_overhead", label: "Staff cost per chargeback", dollars: 50 },
+  { key: "churn_penalty", label: "Loss from upsetting a good customer", dollars: 15 },
+  { key: "review_cost", label: "Cost of one manual review", dollars: 4 },
 ];
 
 const HOUR = 3_600_000;
 
 /** A token for a made-up card with three weeks of ordinary shopping and two large online orders just now. */
-async function exampleCard(): Promise<string> {
+async function exampleCard({ country, currency }: GuardPolicy): Promise<string> {
   const card = `demo-${crypto.randomUUID().slice(0, 8)}`;
   const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
   const history: [number, number, string, string][] = [
@@ -60,7 +60,8 @@ async function exampleCard(): Promise<string> {
     [0.7, 640, "Gadget Depot", "shopping_net"], [0.3, 712, "Gift Card Hub", "misc_net"],
   ];
   for (const [hours, value, merchant, category] of history) {
-    await post<GuardDecision>("/guard/score", { card_id: card, amount: value, merchant, category, at: ago(hours) });
+    const amount = typical(value, country, currency);
+    await post<GuardDecision>("/guard/score", { card_id: card, amount, currency, merchant, category, at: ago(hours) });
   }
   return card;
 }
@@ -69,7 +70,7 @@ export default function Guard() {
   const queries = useQueryClient();
   const policy = useQuery({ queryKey: ["guard-policy"], queryFn: () => get<GuardOutcome>("/guard/policy") });
   const recent = useQuery({ queryKey: ["guard-recent"], queryFn: () => get<GuardDecision[]>("/guard/recent?limit=10") });
-  const [form, setForm] = useState({ card_id: "", amount: "", merchant: "", category: "" });
+  const [form, setForm] = useState({ card_id: "", amount: "", merchant: "", category: "", currency: "" });
   const refresh = () => void queries.invalidateQueries({ queryKey: ["guard-recent"] });
 
   const decide = useMutation({
@@ -78,8 +79,9 @@ export default function Guard() {
   });
   const example = useMutation({
     mutationFn: exampleCard,
-    onSuccess: (card) => {
-      setForm({ card_id: card, amount: "890", merchant: "Online Electronics", category: "shopping_net" });
+    onSuccess: (card, { country, currency }) => {
+      const amount = String(typical(890, country, currency));
+      setForm({ card_id: card, amount, merchant: "Online Electronics", category: "shopping_net", currency });
       decide.reset();
       refresh();
     },
@@ -92,23 +94,32 @@ export default function Guard() {
     setForm({ ...form, [name]: event.target.value });
   function submit(event: FormEvent) {
     event.preventDefault();
-    decide.mutate({ ...form, amount: Number(form.amount), at: localNow() });
+    decide.mutate({ ...form, currency: chosen, amount: Number(form.amount), at: localNow() });
   }
   const result = decide.data;
+  const { country, currency } = policy.data.policy; // the costs, and payments by default, are in this money
+  const chosen = form.currency || currency;
 
   return (
     <>
       <PageHeader title="Live guard" subtitle="Approve, review or block a payment from what the card did before" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card title="Payment" hint="Never enter a card number. Use the token your system already has.">
-          <Button onClick={() => example.mutate()} busy={example.isPending} className="mb-4">
+          <Button onClick={() => example.mutate(policy.data.policy)} busy={example.isPending} className="mb-4">
             Make an example card
           </Button>
           {example.isError && <ErrorNote error={example.error} />}
           <form onSubmit={submit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Card token" required maxLength={64} pattern="[A-Za-z0-9_\-]+" autoComplete="off" value={form.card_id} onChange={edit("card_id")} />
-              <Field label="Amount" type="number" min="0.01" step="0.01" required value={form.amount} onChange={edit("amount")} />
+              <Field label="Amount" type="number" min="0.01" step="any" required value={form.amount} onChange={edit("amount")} />
+              <Select label="Currency" value={chosen} onChange={edit("currency")}>
+                {currencyOptions(country).map(({ code, name }) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
               <Field label="Merchant" required maxLength={100} value={form.merchant} onChange={edit("merchant")} />
               <Select label="Kind of purchase" value={form.category} onChange={edit("category")}>
                 <option value="">Not known</option>
@@ -142,7 +153,7 @@ export default function Guard() {
                     {(Object.keys(VERB) as GuardAction[]).map((action) => (
                       <div key={action} className={`rounded-lg border p-2 ${action === result.action ? "border-2 border-brand" : "border-line"}`}>
                         <dt className="text-sm">{VERB[action]}</dt>
-                        <dd className="tabular font-mono font-semibold">{amount(result.expected_costs[action])}</dd>
+                        <dd className="tabular font-mono font-semibold break-words">{inCurrency(result.expected_costs[action], currency)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -164,7 +175,7 @@ export default function Guard() {
                 <td className="whitespace-nowrap">{dateTime(row.at)}</td>
                 <td className="font-mono whitespace-nowrap">{row.card_id}</td>
                 <td>{row.merchant}</td>
-                <td>{amount(row.amount)}</td>
+                <td className="whitespace-nowrap">{inCurrency(row.amount, row.currency || currency)}</td>
                 <td>{risk(row.probability)}</td>
                 <td>
                   <Badge tone={TONE[row.action]}>{VERB[row.action]}</Badge>
@@ -188,9 +199,23 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
   const [draft, setDraft] = useState(() => ({
     ...Object.fromEntries(COSTS.map(({ key }) => [key, String(saved.policy[key])])),
     card_issuer: saved.policy.card_issuer,
+    country: saved.policy.country,
+    currency: saved.policy.currency,
   }) as Record<string, string | boolean>);
   const body = () =>
-    ({ ...Object.fromEntries(COSTS.map(({ key }) => [key, Number(draft[key])])), card_issuer: draft.card_issuer }) as unknown as GuardPolicy;
+    ({
+      ...Object.fromEntries(COSTS.map(({ key }) => [key, Number(draft[key])])),
+      card_issuer: draft.card_issuer,
+      country: draft.country,
+      currency: draft.currency,
+    }) as unknown as GuardPolicy;
+  const country = String(draft.country);
+
+  /** Another country or currency: offer its typical costs instead of keeping figures from other money. */
+  function move(country: string, currency = currencyOptions(country)[0]!.code) {
+    const costs = COSTS.flatMap(({ key, dollars }) => (dollars ? [[key, String(typical(dollars, country, currency))]] : []));
+    setDraft({ ...draft, ...Object.fromEntries(costs), country, currency });
+  }
 
   const preview = useMutation({ mutationFn: () => post<GuardOutcome>("/guard/policy/preview", body()) });
   const save = useMutation({
@@ -199,6 +224,8 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
   });
   const shown = preview.data ?? save.data ?? saved;
   const { outcome } = shown;
+  const compact = (value: number) =>
+    new Intl.NumberFormat("en-IE", { style: "currency", currency: shown.policy.currency, notation: "compact" }).format(value);
 
   return (
     <Card title="What a mistake costs" hint="The guard picks whichever choice is expected to cost least." className="mt-4">
@@ -210,8 +237,22 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
         className="space-y-4"
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {COSTS.map(({ key, label, hint, step }) => (
-            <Field key={key} label={label} hint={hint} type="number" min="0" max={key === "gross_margin" ? 1 : 10000} step={step} required
+          <Select label="Country of your cardholders" value={country} onChange={(event) => move(event.target.value)}>
+            {countryOptions().map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <Select label="Currency of these costs" value={String(draft.currency)} onChange={(event) => move(country, event.target.value)}>
+            {currencyOptions(country).map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          {COSTS.map(({ key, label, hint }) => (
+            <Field key={key} label={label} hint={hint} type="number" min="0" max={key === "gross_margin" ? 1 : undefined} step="any" required
               value={String(draft[key])} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
           ))}
         </div>
@@ -233,15 +274,15 @@ function CostPolicy({ saved }: { saved: GuardOutcome }) {
         </div>
       </form>
       <div role="status" className="mt-4 grid gap-3 min-[26rem]:grid-cols-2 lg:grid-cols-3">
-        <Stat label="Total cost with the guard" value={whole(Math.round(outcome.cost))} />
-        <Stat label="Total cost approving everything" value={whole(Math.round(outcome.cost_approving_everything))} />
+        <Stat label="Total cost with the guard" value={compact(outcome.cost)} />
+        <Stat label="Total cost approving everything" value={compact(outcome.cost_approving_everything)} />
         <Stat label="Fraud caught" value={percent(outcome.recall)} />
         <Stat label="Alerts that were fraud" value={percent(outcome.precision)} />
         <Stat label="Sent to review" value={percent(outcome.review_share, 2)} />
         <Stat label="Blocked" value={percent(outcome.block_share, 2)} />
       </div>
       <p className="mt-3 text-sm text-ink-soft">
-        Measured on {whole(shown.payments)} simulated payments the model never saw, assuming a reviewer always decides
+        Measured on {shown.payments.toLocaleString("en-IE")} simulated payments the model never saw, assuming a reviewer always decides
         correctly. Your own traffic will differ.
       </p>
     </Card>

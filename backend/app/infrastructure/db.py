@@ -58,6 +58,7 @@ class GuardRow(Base):
     amount: Mapped[float]
     merchant: Mapped[str] = mapped_column(String(100))
     category: Mapped[str] = mapped_column(String(32))
+    currency: Mapped[str] = mapped_column(String(3), default="")
     probability: Mapped[float]
     action: Mapped[str] = mapped_column(String(8))
     expected_costs: Mapped[dict] = mapped_column(JSON)

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, AwareDatetime, Field, StringConstraints
 
+from fraud_ml import countries
 from fraud_ml.guard_features import CATEGORIES
 
 from ..domain.entities import CardPayment
@@ -38,18 +39,39 @@ CardId = Annotated[
 ]
 
 
+def _currency(value: str) -> str:
+    if value and value not in countries.table()["rates"]:
+        raise ValueError("unknown currency (use an ISO 4217 code such as EGP)")
+    return value
+
+
+def _country(value: str) -> str:
+    if value not in countries.table()["countries"]:
+        raise ValueError("unknown country (use an ISO 3166 code such as EG)")
+    return value
+
+
+Currency = Annotated[str, AfterValidator(_currency)]
+
+
 class GuardRequest(Strict):
     card_id: CardId
-    amount: float = Field(gt=0, le=1e7)
+    amount: float = Field(gt=0, le=1e12)  # some currencies are very small
     merchant: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     category: Literal["", *CATEGORIES] = ""
+    currency: Currency = Field("", description="ISO 4217 code; the policy's currency when empty")
     at: Annotated[AwareDatetime, AfterValidator(_not_in_the_future)] | None = Field(
         None, description="When it happened, with the cardholder's UTC offset: the hour of day matters"
     )
 
     def payment(self) -> CardPayment:
         return CardPayment(
-            self.card_id, self.at or datetime.now(UTC), self.amount, self.merchant, self.category
+            self.card_id,
+            self.at or datetime.now(UTC),
+            self.amount,
+            self.merchant,
+            self.category,
+            self.currency,
         )
 
 
@@ -60,6 +82,7 @@ class GuardResponse(Strict):
     amount: float
     merchant: str
     category: str
+    currency: str
     probability: float
     action: str
     expected_costs: dict[str, float]
@@ -81,11 +104,13 @@ class GuardResponse(Strict):
 
 class PolicyModel(Strict):
     gross_margin: float = Field(ge=0, le=1)
-    dispute_fee: float = Field(ge=0, le=10_000)
-    operations_overhead: float = Field(ge=0, le=10_000)
-    churn_penalty: float = Field(ge=0, le=10_000)
-    review_cost: float = Field(ge=0, le=10_000)
+    dispute_fee: float = Field(ge=0, le=1e12)
+    operations_overhead: float = Field(ge=0, le=1e12)
+    churn_penalty: float = Field(ge=0, le=1e12)
+    review_cost: float = Field(ge=0, le=1e12)
     card_issuer: bool = False
+    country: Annotated[str, AfterValidator(_country)] = "US"
+    currency: Annotated[str, StringConstraints(min_length=3, max_length=3), AfterValidator(_currency)] = "USD"
 
 
 class Outcome(Strict):

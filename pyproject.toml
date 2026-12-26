@@ -42,6 +42,7 @@ train = [
     "torch>=2.9",
 ]
 dev = [
+    "babel>=2.17",  # only to regenerate fraud_ml/countries.json
     "bandit>=1.9",
     "httpx>=0.28",
     "locust>=2.40",
@@ -54,6 +55,9 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["ml", "backend"]
 exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+fraud_ml = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["ml/tests", "backend/tests"]

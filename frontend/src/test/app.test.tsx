@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { Contributions, RiskMeter } from "../components/Prediction";
 import * as api from "../lib/api";
+import { currencyOptions, perDollar, typical } from "../lib/countries";
 import { AuthProvider } from "../lib/auth";
 import type { ModelCard, OperatingPoint } from "../lib/types";
 import { toCsv } from "../pages/Batch";
@@ -96,7 +97,7 @@ describe("threshold explorer", () => {
 describe("live guard", () => {
   it("shows the decision, its cost and the reasons in plain words", async () => {
     const policy = {
-      gross_margin: 0.4, dispute_fee: 30, operations_overhead: 50, churn_penalty: 15, review_cost: 4, card_issuer: false,
+      gross_margin: 0.4, dispute_fee: 30, operations_overhead: 50, churn_penalty: 15, review_cost: 4, card_issuer: false, country: "EG", currency: "EGP",
     };
     const outcome = {
       cost: 10, cost_approving_everything: 90, recall: 0.8, precision: 0.7, review_share: 0.01, block_share: 0.002,
@@ -126,5 +127,14 @@ describe("live guard", () => {
     expect(await screen.findByText("Payments in the last hour")).toBeInTheDocument();
     expect(screen.getAllByText("Block").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Save for everyone" })).toBeNull(); // not signed in as admin
+  });
+});
+
+describe("countries", () => {
+  it("turns US figures into what they are worth elsewhere", () => {
+    expect(perDollar("US")).toBe(1);
+    expect(typical(30, "EG")).toBeGreaterThan(100); // pounds
+    expect(perDollar("EG", "USD")).toBeLessThan(1); // a dollar buys more in Egypt
+    expect(currencyOptions("EG")[0]!.code).toBe("EGP");
   });
 });

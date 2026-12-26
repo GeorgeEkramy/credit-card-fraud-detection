@@ -165,7 +165,7 @@ def _utc(moment: datetime) -> datetime:
 
 def _guard_decision(row: GuardRow) -> GuardDecision:
     return GuardDecision(
-        payment=CardPayment(row.card_id, _utc(row.at), row.amount, row.merchant, row.category),
+        payment=CardPayment(row.card_id, _utc(row.at), row.amount, row.merchant, row.category, row.currency),
         probability=row.probability,
         action=row.action,
         expected_costs=row.expected_costs,
