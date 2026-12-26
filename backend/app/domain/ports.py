@@ -8,7 +8,7 @@ from typing import Protocol
 
 import numpy as np
 
-from .entities import AuditEvent, Page, Prediction, Role, Scored, User, Verdict
+from .entities import AuditEvent, CardPayment, GuardDecision, Page, Prediction, Role, Scored, User, Verdict
 
 
 class UserRepository(Protocol):
@@ -34,6 +34,27 @@ class PredictionRepository(Protocol):
     def review(self, prediction_id: int, verdict: Verdict, note: str, reviewer: str) -> Prediction | None: ...
     def recent_transactions(self, limit: int) -> list[list[float]]: ...
     def summary(self) -> dict: ...
+
+
+class CardHistory(Protocol):
+    def before(self, card_id: str, at: datetime, since: datetime) -> list[CardPayment]:
+        """The card's payments from ``since`` up to but not including ``at``, oldest first."""
+
+    def add(self, decision: GuardDecision) -> GuardDecision: ...
+    def recent(self, limit: int) -> list[GuardDecision]: ...
+
+
+class PolicyStore(Protocol):
+    def load(self) -> dict | None: ...
+    def save(self, values: dict) -> None: ...
+
+
+class RiskModel(Protocol):
+    version: str
+    sample: dict[str, np.ndarray]  # held-out probability, amount, label and weight, to try costs on
+
+    def assess(self, row: list[float]) -> Scored:
+        """Fraud probability and reasons for one feature row."""
 
 
 class AuditLog(Protocol):

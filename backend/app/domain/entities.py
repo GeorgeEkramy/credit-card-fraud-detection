@@ -70,3 +70,27 @@ class AuditEvent:
 class Page[T]:
     items: list[T] = field(default_factory=list)
     total: int = 0
+
+
+@dataclass(frozen=True)
+class CardPayment:
+    """A payment as a merchant or issuer sees it at the moment of deciding."""
+
+    card_id: str  # a token or hash, never the card number
+    at: datetime
+    amount: float
+    merchant: str
+    category: str = ""
+
+
+@dataclass(frozen=True)
+class GuardDecision:
+    payment: CardPayment
+    probability: float
+    action: str  # approve, review or block
+    expected_costs: dict[str, float]
+    reasons: list[tuple[str, float]]  # largest first
+    history_size: int
+    model_version: str
+    created_by: str
+    id: int | None = None

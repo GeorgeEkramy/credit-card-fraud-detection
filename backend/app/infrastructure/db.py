@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, create_engine, event
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -47,6 +47,30 @@ class PredictionRow(Base):
     verdict: Mapped[str | None] = mapped_column(String(32))
     note: Mapped[str] = mapped_column(String(500), default="")
     reviewed_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class GuardRow(Base):
+    __tablename__ = "guard_decisions"
+    __table_args__ = (Index("ix_guard_card_time", "card_id", "at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    card_id: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime]
+    amount: Mapped[float]
+    merchant: Mapped[str] = mapped_column(String(100))
+    category: Mapped[str] = mapped_column(String(32))
+    probability: Mapped[float]
+    action: Mapped[str] = mapped_column(String(8))
+    expected_costs: Mapped[dict] = mapped_column(JSON)
+    reasons: Mapped[list] = mapped_column(JSON)
+    history_size: Mapped[int]
+    model_version: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(String(64))
+
+
+class PolicyRow(Base):
+    __tablename__ = "guard_policy"
+    id: Mapped[int] = mapped_column(primary_key=True)  # one row, id 1
+    values: Mapped[dict] = mapped_column(JSON)
 
 
 class AuditRow(Base):
