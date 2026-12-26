@@ -148,7 +148,7 @@ def _describe(feature, column: np.ndarray) -> dict:
         "label": feature.label,
         "kind": feature.kind,
         "choices": list(feature.choices),
-        "actionable": feature.actionable,
+        "better": feature.better,
         "typical": typical,
         "grid": grid,
     }

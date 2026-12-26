@@ -14,15 +14,13 @@ import pandas as pd
 from .table import Feature, Table, stratified_split
 
 FEATURES = (
-    Feature("months_late", "Months behind on the latest bill", monotone=1, actionable=True),
+    Feature("months_late", "Months behind on the latest bill", monotone=1, better=-1),
     Feature("worst_delay", "Longest delay in the last six months (months)", monotone=1),
     Feature("late_months", "Months with a late payment, out of six", monotone=1),
-    Feature("used_now", "Share of the credit limit in use now", "percent", monotone=1, actionable=True),
-    Feature("used_average", "Average share of the limit in use, six months", "percent", actionable=True),
-    Feature("paid_last", "Share of the last bill that was paid", "percent", monotone=-1, actionable=True),
-    Feature(
-        "paid_average", "Average share of the bill paid, six months", "percent", monotone=-1, actionable=True
-    ),
+    Feature("used_now", "Share of the credit limit in use now", "percent", monotone=1, better=-1),
+    Feature("used_average", "Average share of the limit in use, six months", "percent", better=-1),
+    Feature("paid_last", "Share of the last bill that was paid", "percent", monotone=-1, better=1),
+    Feature("paid_average", "Average share of the bill paid, six months", "percent", monotone=-1, better=1),
 )
 
 

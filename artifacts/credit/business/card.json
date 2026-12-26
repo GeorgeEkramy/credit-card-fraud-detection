@@ -1,7 +1,7 @@
 {
  "key": "business",
  "version": "5fb4f6bfc5e9",
- "created_at": "2026-12-26T06:40:46+00:00",
+ "created_at": "2026-12-26T06:48:27+00:00",
  "sha256": "5fb4f6bfc5e9661610fdc16dfa5e2e9ed78398a55ba6eddc3fbce9b4c0914d36",
  "source": "US Small Business Administration 7(a) loans, 2010-2017, public domain",
  "target": "is written off as a loss",
@@ -14,7 +14,7 @@
    "label": "Loan amount (US$)",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 0,
    "typical": 100000.0,
    "grid": [
     10000.0,
@@ -31,7 +31,7 @@
    "label": "Yearly interest rate offered (%)",
    "kind": "number",
    "choices": [],
-   "actionable": false,
+   "better": 0,
    "typical": 6.0,
    "grid": [
     4.5,
@@ -51,7 +51,7 @@
     "Fixed",
     "Variable"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 1,
    "grid": [
     0,
@@ -63,7 +63,7 @@
    "label": "Share guaranteed by the government",
    "kind": "percent",
    "choices": [],
-   "actionable": false,
+   "better": 0,
    "typical": 0.75,
    "grid": [
     0.5,
@@ -77,7 +77,7 @@
    "label": "Jobs the business supports",
    "kind": "number",
    "choices": [],
-   "actionable": false,
+   "better": 0,
    "typical": 5.0,
    "grid": [
     0.0,
@@ -111,7 +111,7 @@
     "Other services",
     "Not stated"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 5,
    "grid": [
     0,
@@ -142,7 +142,7 @@
     "Individual",
     "Partnership"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 0,
    "grid": [
     0,
@@ -161,7 +161,7 @@
     "5 years or more",
     "Not stated"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 3,
    "grid": [
     0,
@@ -184,7 +184,7 @@
     "Small Loan Advantage Initiative",
     "Other programme"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 0,
    "grid": [
     0,
@@ -204,7 +204,7 @@
     "No",
     "Yes"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 0,
    "grid": [
     0,
@@ -219,7 +219,7 @@
     "No",
     "Yes"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 0,
    "grid": [
     0,
@@ -234,7 +234,7 @@
     "No",
     "Yes"
    ],
-   "actionable": true,
+   "better": 1,
    "typical": 1,
    "grid": [
     0,

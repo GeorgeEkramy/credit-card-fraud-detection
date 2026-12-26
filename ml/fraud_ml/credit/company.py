@@ -25,13 +25,16 @@ RATIOS = {
     "profit_margin": ("Attr23", "Net profit / sales"),
     "quick_ratio": ("Attr46", "Current assets without inventory / short-term liabilities"),
 }
-FEATURES = (
-    Feature("years_ahead", "Years ahead to look", choices=("1", "2", "3", "4", "5"), kind="choice"),
-    *(Feature(name, label, actionable=True) for name, (_, label) in RATIOS.items()),
-)
+# The model is held to these directions where finance leaves no doubt.
 _MONOTONE = {"profit_to_assets": -1, "debt_to_assets": 1, "ebit_to_assets": -1, "equity_to_debt": -1}
-FEATURES = tuple(
-    Feature(f.name, f.label, f.kind, f.choices, _MONOTONE.get(f.name, 0), f.actionable) for f in FEATURES
+# What advice may move, and which way. Sales against assets depends on the trade, so it is never suggested.
+_BETTER = dict.fromkeys(RATIOS, 1) | {"debt_to_assets": -1, "sales_to_assets": 0}
+FEATURES = (
+    Feature("years_ahead", "Years ahead to look", "choice", ("1", "2", "3", "4", "5")),
+    *(
+        Feature(name, label, monotone=_MONOTONE.get(name, 0), better=_BETTER[name])
+        for name, (_, label) in RATIOS.items()
+    ),
 )
 
 

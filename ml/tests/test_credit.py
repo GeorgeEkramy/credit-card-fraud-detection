@@ -15,7 +15,7 @@ def table(rows: int = 3000, seed: int = 0) -> Table:
         key="made-up",
         source="synthetic",
         target="does not repay",
-        features=(Feature("debt", "Debt", monotone=1, actionable=True), Feature("savings", "Savings")),
+        features=(Feature("debt", "Debt", monotone=1, better=-1), Feature("savings", "Savings")),
         frame=pd.DataFrame({"debt": debt, "savings": savings}),
         label=label,
         split=stratified_split(label, seed),

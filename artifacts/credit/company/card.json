@@ -1,7 +1,7 @@
 {
  "key": "company",
  "version": "157b481ebd3a",
- "created_at": "2026-12-26T06:40:52+00:00",
+ "created_at": "2026-12-26T06:48:33+00:00",
  "sha256": "157b481ebd3a0eaeca00861551d36231fcc807c1171e51d18aced2a3d3002d40",
  "source": "UCI Polish Companies Bankruptcy (2000-2013), CC BY 4.0",
  "target": "goes bankrupt within the chosen number of years",
@@ -20,7 +20,7 @@
     "4",
     "5"
    ],
-   "actionable": false,
+   "better": 0,
    "typical": 2,
    "grid": [
     0,
@@ -35,7 +35,7 @@
    "label": "Net profit / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 0.049539,
    "grid": [
     -0.1887825,
@@ -52,7 +52,7 @@
    "label": "Total liabilities / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": -1,
    "typical": 0.47408,
    "grid": [
     0.07816500000000001,
@@ -69,7 +69,7 @@
    "label": "Working capital / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 0.19423,
    "grid": [
     -0.3097225,
@@ -86,7 +86,7 @@
    "label": "Current assets / short-term liabilities",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 1.5582,
    "grid": [
     0.514075,
@@ -103,7 +103,7 @@
    "label": "Retained earnings / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 0.0,
    "grid": [
     -0.39315500000000003,
@@ -119,7 +119,7 @@
    "label": "Earnings before interest and tax / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 0.059284,
    "grid": [
     -0.1909075,
@@ -136,7 +136,7 @@
    "label": "Equity / total liabilities",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 1.0603500000000001,
    "grid": [
     -0.023785799999999933,
@@ -153,7 +153,7 @@
    "label": "Sales / total assets",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 0,
    "typical": 1.1941,
    "grid": [
     0.568816,
@@ -170,7 +170,7 @@
    "label": "Net profit / sales",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 0.029857,
    "grid": [
     -0.163715,
@@ -187,7 +187,7 @@
    "label": "Current assets without inventory / short-term liabilities",
    "kind": "number",
    "choices": [],
-   "actionable": true,
+   "better": 1,
    "typical": 1.0202,
    "grid": [
     0.228772,

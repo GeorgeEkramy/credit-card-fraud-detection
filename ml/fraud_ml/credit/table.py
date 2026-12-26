@@ -15,7 +15,7 @@ class Feature:
     kind: str = "number"  # "number" or "choice"
     choices: tuple[str, ...] = ()  # values are positions in this list
     monotone: int = 0  # +1: risk may only rise with it, -1: only fall
-    actionable: bool = False  # something the borrower could change before applying
+    better: int = 0  # advice only ever moves it this way: +1 up, -1 down, 0 never suggested
 
 
 @dataclass(frozen=True)

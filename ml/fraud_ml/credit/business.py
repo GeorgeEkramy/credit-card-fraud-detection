@@ -59,7 +59,8 @@ _AGE_OF = {
 BUSINESS_TYPES = ("Corporation", "Individual", "Partnership")
 
 FEATURES = (
-    Feature("amount", "Loan amount (US$)", actionable=True),
+    # Never suggested: larger loans fail less often in this data, and "borrow more" would be bad advice.
+    Feature("amount", "Loan amount (US$)"),
     Feature("rate", "Yearly interest rate offered (%)", monotone=1),
     Feature("variable_rate", "Interest rate", "choice", ("Fixed", "Variable")),
     Feature("guaranteed_share", "Share guaranteed by the government", "percent"),
@@ -70,7 +71,7 @@ FEATURES = (
     Feature("programme", "Loan programme", "choice", PROGRAMMES),
     Feature("franchise", "Franchise", "choice", ("No", "Yes")),
     Feature("revolving", "Line of credit (not a term loan)", "choice", ("No", "Yes")),
-    Feature("collateral", "Backed by collateral", "choice", ("No", "Yes"), actionable=True),
+    Feature("collateral", "Backed by collateral", "choice", ("No", "Yes"), better=1),
 )
 _COLUMNS = [
     "ApprovalFY",
