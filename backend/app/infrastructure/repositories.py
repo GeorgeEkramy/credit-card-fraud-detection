@@ -20,6 +20,7 @@ from ..domain.entities import (
     SecondFactor,
     User,
     Verdict,
+    Webhook,
 )
 from .db import (
     ApiKeyRow,
@@ -33,6 +34,7 @@ from .db import (
     RefreshTokenRow,
     SecondFactorRow,
     UserRow,
+    WebhookRow,
 )
 
 
@@ -99,10 +101,39 @@ class SqlAccountStore:
             delete(RecoveryRow).where(RecoveryRow.user_id == user.id),
             delete(SecondFactorRow).where(SecondFactorRow.user_id == user.id),
             delete(ApiKeyRow).where(ApiKeyRow.user_id == user.id),
+            delete(WebhookRow).where(WebhookRow.user_id == user.id),
             delete(UserRow).where(UserRow.id == user.id),
         ):
             self._session.execute(statement)
         self._session.commit()
+
+
+class SqlWebhookStore:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def get(self, user_id):
+        row = self._session.get(WebhookRow, user_id)
+        if not row:
+            return None
+        last = _utc(row.last_at) if row.last_at else None
+        return Webhook(row.sealed_url, row.sealed_secret, last, row.last_ok)
+
+    def put(self, user_id, sealed_url, sealed_secret):
+        row = WebhookRow(user_id=user_id, sealed_url=sealed_url, sealed_secret=sealed_secret)
+        row.last_at = row.last_ok = None  # a new address has no history
+        self._session.merge(row)
+        self._session.commit()
+
+    def record(self, user_id, delivered, at):
+        statement = update(WebhookRow).where(WebhookRow.user_id == user_id)
+        self._session.execute(statement.values(last_ok=delivered, last_at=at))
+        self._session.commit()
+
+    def remove(self, user_id):
+        removed = self._session.execute(delete(WebhookRow).where(WebhookRow.user_id == user_id)).rowcount
+        self._session.commit()
+        return bool(removed)
 
 
 class SqlApiKeyStore:

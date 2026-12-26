@@ -2,12 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from fraud_ml.guard_policy import Policy
 
 from ...services.guard import GuardService
-from ..deps import MACHINE, Admin, User, guard_service, user_limit
+from ..deps import MACHINE, Admin, User, guard_service, send_alert, user_limit
 from ..guard_schemas import GuardRequest, GuardResponse, GuardReview, PolicyModel, PolicyOutcome
 from ..spreadsheet import csv_download
 
@@ -16,8 +16,13 @@ Guard = Annotated[GuardService, Depends(guard_service)]
 
 
 @router.post("/score", status_code=201, dependencies=[user_limit("limit_predict")], openapi_extra=MACHINE)
-def score(body: GuardRequest, user: User, guard: Guard) -> GuardResponse:
-    return GuardResponse.of(guard.decide(body.payment(), user.username))
+def score(
+    body: GuardRequest, user: User, guard: Guard, request: Request, later: BackgroundTasks
+) -> GuardResponse:
+    answer = GuardResponse.of(guard.decide(body.payment(), user.username))
+    if answer.action != "approve":
+        later.add_task(send_alert, request.app.state, user.id, answer.model_dump(mode="json"))
+    return answer
 
 
 @router.get("/recent", dependencies=[user_limit("limit_default")])

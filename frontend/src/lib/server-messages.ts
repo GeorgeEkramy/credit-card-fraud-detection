@@ -27,6 +27,9 @@ export const SERVER_MESSAGES = [
   msg("That API key is not valid. It may have been deleted."),
   msg("You already have the most API keys allowed. Delete one first."),
   msg("That code is not right or has been used. Wait for the next one and try again."),
+  msg("The address must start with https:// and lead to a public website."),
+  msg("That web address could not be found. Check the spelling."),
+  msg("No web address is saved yet."),
   msg("Two-step sign-in is already on."),
   msg("Start setting up two-step sign-in first."),
   msg("Your authenticator app can no longer be checked here. Reset your password with your recovery code to turn it off."),
@@ -69,5 +72,5 @@ export const SERVER_MESSAGES = [
   msg("Amount"), msg("Time (seconds)"), msg("Time"), msg("Card token"), msg("Kind of purchase"),
   msg("Loss from upsetting a good customer"), msg("Country"), msg("Currency"), msg("Dispute fee per chargeback"),
   msg("Gross margin"), msg("Merchant"), msg("Note"), msg("Staff cost per chargeback"), msg("Password"),
-  msg("Reference"), msg("Cost of one manual review"), msg("Role"), msg("Transactions"), msg("Username"), msg("Verdict"),
+  msg("Reference"), msg("Cost of one manual review"), msg("Role"), msg("Transactions"), msg("Username"), msg("Verdict"), msg("Web address"),
 ];

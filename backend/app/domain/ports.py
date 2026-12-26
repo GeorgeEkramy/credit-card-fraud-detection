@@ -21,6 +21,7 @@ from .entities import (
     SecondFactor,
     User,
     Verdict,
+    Webhook,
 )
 
 
@@ -61,6 +62,20 @@ class ApiKeyStore(Protocol):
     def touch(self, key_id: int, at: datetime) -> None: ...
     def remove(self, user_id: int, key_id: int) -> bool: ...
     def remove_all(self, user_id: int) -> None: ...
+
+
+class WebhookStore(Protocol):
+    def get(self, user_id: int) -> Webhook | None: ...
+    def put(self, user_id: int, sealed_url: str, sealed_secret: str) -> None: ...
+    def record(self, user_id: int, delivered: bool, at: datetime) -> None: ...
+    def remove(self, user_id: int) -> bool: ...
+
+
+class WebhookSender(Protocol):
+    def check(self, url: str) -> None:
+        """Raise if the address may not be called."""
+
+    def send(self, url: str, secret: str, body: bytes) -> bool: ...
 
 
 class RefreshTokenStore(Protocol):

@@ -27,6 +27,16 @@ class User:
 
 
 @dataclass(frozen=True)
+class Webhook:
+    """Where a person wants alerts sent, encrypted, and how the last one went."""
+
+    sealed_url: str
+    sealed_secret: str
+    last_at: datetime | None = None
+    last_ok: bool | None = None
+
+
+@dataclass(frozen=True)
 class SecondFactor:
     """An authenticator app on an account. In use once a first code has confirmed it."""
 

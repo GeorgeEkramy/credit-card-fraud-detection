@@ -21,6 +21,7 @@ from ..infrastructure.repositories import (
     SqlRefreshTokenStore,
     SqlSecondFactorStore,
     SqlUserRepository,
+    SqlWebhookStore,
 )
 from ..services.account import AccountService
 from ..services.api_keys import ApiKeyService
@@ -30,6 +31,7 @@ from ..services.guard import GuardService
 from ..services.monitoring import MonitoringService
 from ..services.scoring import ScoringService
 from ..services.second_factor import SecondFactorService
+from ..services.webhooks import WebhookService
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -72,6 +74,21 @@ def api_key_service(request: Request, session: DbSession) -> ApiKeyService:
 Keys = Annotated[ApiKeyService, Depends(api_key_service)]
 
 
+def webhook_service(request: Request, session: DbSession) -> WebhookService:
+    state = request.app.state
+    return WebhookService(SqlWebhookStore(session), state.secrets, state.sender, SqlAuditLog(session))
+
+
+Hooks = Annotated[WebhookService, Depends(webhook_service)]
+
+
+def send_alert(state, user_id: int, decision: dict) -> None:
+    """Runs after the answer has gone, so it needs its own database session."""
+    with state.sessions() as session:
+        hooks = WebhookService(SqlWebhookStore(session), state.secrets, state.sender, SqlAuditLog(session))
+        hooks.alert(user_id, decision)
+
+
 def auth_service(request: Request, session: DbSession, second: Second) -> AuthService:
     state = request.app.state
     return AuthService(
@@ -91,6 +108,7 @@ def account_service(
     auth: Annotated[AuthService, Depends(auth_service)],
     second: Second,
     keys: Keys,
+    hooks: Hooks,
 ) -> AccountService:
     state = request.app.state
     return AccountService(
@@ -104,6 +122,7 @@ def account_service(
         SqlSecondFactorStore(session),
         keys,
         SqlApiKeyStore(session),
+        hooks,
         reserved={state.settings.admin_username},
     )
 

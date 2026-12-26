@@ -7,6 +7,7 @@ import { Action, text } from "../components/Action";
 import { RecoveryCode } from "../components/RecoveryCode";
 import { ApiKeys } from "../components/ApiKeys";
 import { TwoStep } from "../components/TwoStep";
+import { Webhook } from "../components/Webhook";
 import { Card, PageHeader, PasswordField } from "../components/ui";
 import { msg, t } from "../i18n";
 
@@ -54,6 +55,7 @@ export default function Account() {
         </Card>
         <TwoStep />
         <ApiKeys />
+        <Webhook />
         {session?.role !== "admin" && (
           <Card title={t("Delete account")} hint={t("Your transactions, cards and reviews are erased for good. The record of sign-ins is kept for security.")} className="md:col-span-2">
             <div className="max-w-sm">

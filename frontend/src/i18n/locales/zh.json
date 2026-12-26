@@ -701,5 +701,20 @@
  "Turn on": "启用",
  "Summary of decisions": "决定汇总",
  "Found to be fraud": "确认为欺诈",
- "Of the payments you judged, {share} were fraud.": "在你判断过的付款中，{share} 是欺诈。"
+ "Of the payments you judged, {share} were fraud.": "在你判断过的付款中，{share} 是欺诈。",
+ "Alerts to your system": "发送到您系统的警报",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "当某笔付款需要审核或拦截时，会向您的网址发送一份副本。Slack 和 Google Chat 的地址同样可用。",
+ "Sending to": "发送至",
+ "Last alert delivered {date}": "最近一次警报已于 {date} 送达",
+ "Last alert was not accepted {date}. Check the address and your system.": "最近一次警报于 {date} 未被接收。请检查地址和您的系统。",
+ "Nothing sent yet": "尚未发送任何内容",
+ "Send a test": "发送测试",
+ "Stop sending": "停止发送",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "请立即复制此签名密钥。它只显示一次。您的系统用它核实警报确实来自我们。",
+ "Save the address": "保存地址",
+ "Web address": "网址",
+ "It must start with https://": "必须以 https:// 开头",
+ "The address must start with https:// and lead to a public website.": "地址必须以 https:// 开头并指向公开网站。",
+ "That web address could not be found. Check the spelling.": "找不到该网址。请检查拼写。",
+ "No web address is saved yet.": "尚未保存网址。"
 }

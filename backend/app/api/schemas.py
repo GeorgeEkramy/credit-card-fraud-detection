@@ -74,6 +74,25 @@ class NewApiKey(Strict):
     password: str = Field(min_length=1, max_length=128)
 
 
+class NewWebhook(Strict):
+    url: str = Field(min_length=10, max_length=500, pattern=r"^[^\x00-\x20<>]+$")
+    password: str = Field(min_length=1, max_length=128)
+
+
+class WebhookView(BaseModel):
+    url: str | None
+    last_at: datetime | None
+    last_ok: bool | None
+
+
+class WebhookSecret(BaseModel):
+    secret: str
+
+
+class Delivery(BaseModel):
+    delivered: bool
+
+
 class ApiKeyView(BaseModel):
     id: int
     name: str

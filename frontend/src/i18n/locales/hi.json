@@ -701,5 +701,20 @@
  "Turn on": "चालू करें",
  "Summary of decisions": "निर्णयों का सार",
  "Found to be fraud": "धोखाधड़ी निकले",
- "Of the payments you judged, {share} were fraud.": "आपके जाँचे गए भुगतानों में से {share} धोखाधड़ी थे।"
+ "Of the payments you judged, {share} were fraud.": "आपके जाँचे गए भुगतानों में से {share} धोखाधड़ी थे।",
+ "Alerts to your system": "आपके सिस्टम को अलर्ट",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "जब किसी भुगतान की समीक्षा करनी हो या उसे रोकना हो, तो उसकी प्रति आपके वेब पते पर भेजी जाती है। Slack और Google Chat के पते भी काम करते हैं।",
+ "Sending to": "भेजा जा रहा है",
+ "Last alert delivered {date}": "आख़िरी अलर्ट {date} को पहुँचा",
+ "Last alert was not accepted {date}. Check the address and your system.": "आख़िरी अलर्ट {date} को स्वीकार नहीं हुआ। पता और अपना सिस्टम जाँचें।",
+ "Nothing sent yet": "अभी तक कुछ नहीं भेजा गया",
+ "Send a test": "परीक्षण भेजें",
+ "Stop sending": "भेजना बंद करें",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "यह साइनिंग सीक्रेट अभी कॉपी करें। यह सिर्फ़ एक बार दिखाया जाता है। आपका सिस्टम इससे जाँचता है कि अलर्ट सच में हमारी ओर से है।",
+ "Save the address": "पता सहेजें",
+ "Web address": "वेब पता",
+ "It must start with https://": "यह https:// से शुरू होना चाहिए",
+ "The address must start with https:// and lead to a public website.": "पता https:// से शुरू होना चाहिए और किसी सार्वजनिक वेबसाइट पर ले जाना चाहिए।",
+ "That web address could not be found. Check the spelling.": "यह वेब पता नहीं मिला। वर्तनी जाँचें।",
+ "No web address is saved yet.": "अभी कोई वेब पता सहेजा नहीं गया है।"
 }

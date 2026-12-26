@@ -701,5 +701,20 @@
  "Turn on": "Einschalten",
  "Summary of decisions": "Zusammenfassung der Entscheidungen",
  "Found to be fraud": "Als Betrug bestätigt",
- "Of the payments you judged, {share} were fraud.": "Von den Zahlungen, die Sie beurteilt haben, waren {share} Betrug."
+ "Of the payments you judged, {share} were fraud.": "Von den Zahlungen, die Sie beurteilt haben, waren {share} Betrug.",
+ "Alerts to your system": "Warnungen an Ihr System",
+ "When a payment should be reviewed or blocked, a copy is sent to your web address. Slack and Google Chat addresses work too.": "Wenn eine Zahlung geprüft oder blockiert werden sollte, geht eine Kopie an Ihre Webadresse. Adressen von Slack und Google Chat funktionieren auch.",
+ "Sending to": "Gesendet an",
+ "Last alert delivered {date}": "Letzte Warnung zugestellt am {date}",
+ "Last alert was not accepted {date}. Check the address and your system.": "Die letzte Warnung wurde am {date} nicht angenommen. Prüfen Sie die Adresse und Ihr System.",
+ "Nothing sent yet": "Noch nichts gesendet",
+ "Send a test": "Test senden",
+ "Stop sending": "Senden beenden",
+ "Copy this signing secret now. It is shown only once. Your system uses it to check that an alert is really from us.": "Kopieren Sie dieses Signaturgeheimnis jetzt. Es wird nur einmal angezeigt. Ihr System prüft damit, dass eine Warnung wirklich von uns kommt.",
+ "Save the address": "Adresse speichern",
+ "Web address": "Webadresse",
+ "It must start with https://": "Sie muss mit https:// beginnen",
+ "The address must start with https:// and lead to a public website.": "Die Adresse muss mit https:// beginnen und zu einer öffentlichen Website führen.",
+ "That web address could not be found. Check the spelling.": "Diese Webadresse wurde nicht gefunden. Prüfen Sie die Schreibweise.",
+ "No web address is saved yet.": "Es ist noch keine Webadresse gespeichert."
 }
