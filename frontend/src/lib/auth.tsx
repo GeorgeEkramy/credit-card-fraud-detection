@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import * as api from "./api";
+import { forgetStatement } from "../check/kept";
 import { msg } from "../i18n";
 import { AppError } from "./errors";
 import type { Session } from "./types";
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await api.logout();
         queries.clear(); // the next user must not see cached data
+        forgetStatement();
         setSession(null);
       },
     }),

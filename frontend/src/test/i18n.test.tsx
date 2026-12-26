@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, describe, expect, it } from "vitest";
-import CheckPage from "../check/CheckPage";
+import CheckPage from "../check/Standalone";
 import { LANGUAGES, setLanguage } from "../i18n";
 
 const sources = import.meta.glob(["../**/*.{ts,tsx}", "!../test/**", "!../i18n/**"], { eager: true, query: "?raw", import: "default" });

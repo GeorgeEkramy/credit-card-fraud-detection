@@ -1,8 +1,9 @@
 # Credit Card Fraud Detection
 
-**[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)** and press **Try the demo**: score transactions, watch the real-time guard, review
-alerts and read the model's graphs, in ten languages. Or [check your own bank statement](https://sentinel-fraud-ebon.vercel.app/check.html), which
-never leaves your browser. (The first visit after a quiet spell takes a few seconds while the server wakes.)
+**[▶ Open the live site](https://sentinel-fraud-ebon.vercel.app)**, in ten languages. No account is needed to
+[check your own bank statement](https://sentinel-fraud-ebon.vercel.app/statement), which never leaves your browser. **[Sign in](https://sentinel-fraud-ebon.vercel.app/login) → Try the
+demo** to score transactions, watch the real-time guard and review alerts. (The first visit after a quiet spell takes a
+few seconds while the server wakes.)
 
 [![CI](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/ci.yml)
 [![Security](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml/badge.svg)](https://github.com/GeorgeEkramy/credit-card-fraud-detection/actions/workflows/security.yml)
@@ -133,8 +134,9 @@ flowchart LR
 
 On simulated card histories from a later period than training, it found **89%** of fraud and **82%** of what it
 flagged was fraud. Real statements will differ, and it cannot know that a payment is fraud:
-[results and limits](docs/model-card.md#statement-checker-model). It is [live](https://sentinel-fraud-ebon.vercel.app/check.html); to run it yourself,
-`npm run dev` in `frontend/` and open `/check.html`.
+[results and limits](docs/model-card.md#statement-checker-model). It is [live](https://sentinel-fraud-ebon.vercel.app/statement); to run it yourself,
+`npm run dev` in `frontend/` and open `/statement`. A [locked-down copy](https://sentinel-fraud-ebon.vercel.app/check.html) (`/check.html`) holds only the
+checker, under a policy that makes the browser itself block every connection.
 
 ## Ten languages
 
