@@ -146,6 +146,22 @@ only when chosen, and a test fails if one misses a string.
 The translations were written with machine help and have **not yet been reviewed by native speakers**. Corrections
 are welcome: edit the JSON file.
 
+## When something goes wrong
+
+Every failure is told as a sentence, in the chosen language, with what to do next. Raw codes and technical text never
+reach the screen.
+
+| What happens | What you see |
+|---|---|
+| A field is wrong | Which field, and what it needs |
+| No connection, or the server is too slow | Said plainly, with "Try again" |
+| The server or database fails | An apology and a code your administrator can find in the logs |
+| An Excel or PDF file is chosen instead of CSV | How to save it as CSV |
+| A page crashes | A message and "Reload the page"; the menu keeps working |
+
+The server writes the sentences in English with their values apart, so the browser can translate them; a test fails if
+a new one has no translation.
+
 ## What is in it
 
 | Area | Highlights |
