@@ -9,6 +9,7 @@ import * as api from "../lib/api";
 import { AuthProvider } from "../lib/auth";
 import type { ModelCard, OperatingPoint } from "../lib/types";
 import { toCsv } from "../pages/Batch";
+import Guard from "../pages/Guard";
 import { ThresholdExplorer } from "../pages/Overview";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -89,5 +90,41 @@ describe("threshold explorer", () => {
     } as unknown as ModelCard;
     render(<ThresholdExplorer card={card} />);
     expect(screen.getByText("False alarms").nextElementSibling).toHaveTextContent("51");
+  });
+});
+
+describe("live guard", () => {
+  it("shows the decision, its cost and the reasons in plain words", async () => {
+    const policy = {
+      gross_margin: 0.4, dispute_fee: 30, operations_overhead: 50, churn_penalty: 15, review_cost: 4, card_issuer: false,
+    };
+    const outcome = {
+      cost: 10, cost_approving_everything: 90, recall: 0.8, precision: 0.7, review_share: 0.01, block_share: 0.002,
+    };
+    const decision = {
+      id: 1, at: "2026-01-01T10:00:00Z", card_id: "demo-1", amount: 890, merchant: "<b>shop</b>", category: "",
+      probability: 0.93, action: "block", expected_costs: { approve: 400, review: 4, block: 2 },
+      reasons: [{ feature: "count_1h", value: 2.1 }], history_size: 8, model_version: "x",
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.endsWith("/guard/policy")) return json({ policy, outcome, payments: 1000 });
+      if (url.includes("/guard/recent")) return json([]);
+      return json(decision, 201);
+    }));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Guard />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Card token"), "demo-1");
+    await user.type(screen.getByLabelText("Amount"), "890");
+    await user.type(screen.getByLabelText("Merchant"), "<b>shop</b>");
+    await user.click(screen.getByRole("button", { name: "Decide" }));
+    expect(await screen.findByText("Payments in the last hour")).toBeInTheDocument();
+    expect(screen.getAllByText("Block").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Save for everyone" })).toBeNull(); // not signed in as admin
   });
 });

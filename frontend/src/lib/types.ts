@@ -108,3 +108,46 @@ export interface UserAccount {
   role: Role;
   active: boolean;
 }
+
+export type GuardAction = "approve" | "review" | "block";
+
+export interface GuardPayment {
+  card_id: string;
+  amount: number;
+  merchant: string;
+  category: string;
+  at?: string;
+}
+
+export interface GuardDecision extends GuardPayment {
+  id: number;
+  at: string;
+  probability: number;
+  action: GuardAction;
+  expected_costs: Record<GuardAction, number>;
+  reasons: Contribution[];
+  history_size: number;
+  model_version: string;
+}
+
+export interface GuardPolicy {
+  gross_margin: number;
+  dispute_fee: number;
+  operations_overhead: number;
+  churn_penalty: number;
+  review_cost: number;
+  card_issuer: boolean;
+}
+
+export interface GuardOutcome {
+  policy: GuardPolicy;
+  outcome: {
+    cost: number;
+    cost_approving_everything: number;
+    recall: number;
+    precision: number;
+    review_share: number;
+    block_share: number;
+  };
+  payments: number;
+}

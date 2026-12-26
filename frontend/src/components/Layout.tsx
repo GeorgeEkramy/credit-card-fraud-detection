@@ -1,4 +1,4 @@
-import { Activity, FileUp, History, LayoutDashboard, LogOut, ScanSearch, ShieldCheck, Users } from "lucide-react";
+import { Activity, FileUp, History, LayoutDashboard, LogOut, ScanSearch, ShieldCheck, Siren, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../lib/auth";
@@ -7,6 +7,7 @@ import { Button, cx, ThemeToggle } from "./ui";
 const PAGES = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/score", label: "Score", icon: ScanSearch },
+  { to: "/guard", label: "Guard", icon: Siren },
   { to: "/batch", label: "Batch", icon: FileUp },
   { to: "/history", label: "History", icon: History },
   { to: "/monitoring", label: "Monitoring", icon: Activity },
@@ -60,7 +61,7 @@ export function Layout() {
                     )
                   }
                 >
-                  <Icon aria-hidden className="size-4" />
+                  <Icon aria-hidden className="size-4 shrink-0" />
                   {label}
                 </NavLink>
               </li>

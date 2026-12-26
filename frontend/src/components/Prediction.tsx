@@ -34,7 +34,7 @@ export function RiskMeter({ probability, threshold }: { probability: number; thr
   );
 }
 
-export function Contributions({ items }: { items: Contribution[] }) {
+export function Contributions({ items, label }: { items: Contribution[]; label?: (feature: string) => string }) {
   if (items.length === 0)
     return <p className="text-sm text-ink-soft">In a batch, reasons are worked out for flagged transactions only.</p>;
   const largest = Math.max(...items.map((item) => Math.abs(item.value)), 1e-9);
@@ -47,8 +47,8 @@ export function Contributions({ items }: { items: Contribution[] }) {
       </p>
       <ul className="space-y-1.5">
         {items.map(({ feature, value }) => (
-          <li key={feature} className="grid grid-cols-[6rem_1fr_3.5rem] items-center gap-2 text-sm">
-            <span className="truncate font-mono text-xs">{feature}</span>
+          <li key={feature} className={cx("grid items-center gap-2 text-sm", label ? "grid-cols-[minmax(0,1fr)_5rem_3.5rem] sm:grid-cols-[minmax(7rem,14rem)_1fr_3.5rem]" : "grid-cols-[6rem_1fr_3.5rem]")}>
+            <span className={label ? "text-xs" : "truncate font-mono text-xs"}>{label ? label(feature) : feature}</span>
             <span aria-hidden className="relative block h-3">
               <span className="absolute inset-y-0 left-1/2 w-px bg-line" />
               <span

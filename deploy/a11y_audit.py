@@ -8,9 +8,10 @@ An automated audit cannot prove conformance. It does not replace testing with a 
 
 import argparse
 import os
+import re
 import sys
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 TAGS = ["wcag2a", "wcag2aa", "wcag2aaa", "wcag21a", "wcag21aa", "wcag22aa"]
 SIZES = {"desktop": (1280, 900), "phone": (320, 640)}
@@ -117,7 +118,7 @@ def console(audit: Audit, page, base: str, label: str, password: str) -> None:
     audit.check(page, f"{label} overview")
     audit.walk_focus(page, f"{label} overview focus")
 
-    for name in ["Score", "Batch", "History", "Monitoring", "Admin"]:
+    for name in ["Score", "Guard", "Batch", "History", "Monitoring", "Admin"]:
         page.get_by_role("link", name=name).click()
         page.get_by_role("heading", level=1).wait_for()
         audit.check(page, f"{label} {name.lower()}")
@@ -127,6 +128,13 @@ def console(audit: Audit, page, base: str, label: str, password: str) -> None:
             page.get_by_role("meter").wait_for()
             audit.check(page, f"{label} score result")
             audit.walk_focus(page, f"{label} score focus")
+        if name == "Guard":
+            page.get_by_role("button", name="Make an example card").click()
+            expect(page.get_by_label("Card token")).to_have_value(re.compile("^demo-"))
+            page.get_by_role("button", name="Decide").click()
+            page.get_by_text("Expected cost of each choice").wait_for()
+            audit.check(page, f"{label} guard decision")
+            audit.walk_focus(page, f"{label} guard focus")
         if name == "History" and page.get_by_role("button", name="Open transaction").count():
             page.get_by_role("button", name="Open transaction").first.click()
             page.get_by_role("dialog").wait_for()
