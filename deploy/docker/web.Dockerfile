@@ -9,8 +9,9 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5
 # The template is rendered to /tmp so the root filesystem can stay read-only.
 ENV API_UPSTREAM="api:8000 resolve" \
     TRUSTED_PROXY_CIDR=127.0.0.1/32 \
+    EDGE_RATE=30r/s \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
-    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|TRUSTED_PROXY_CIDR)\$"
+    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|TRUSTED_PROXY_CIDR|EDGE_RATE)\$"
 USER root
 RUN echo 'include /tmp/default.conf;' > /etc/nginx/conf.d/default.conf
 USER 101:101
