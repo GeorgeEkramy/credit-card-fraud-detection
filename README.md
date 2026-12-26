@@ -397,7 +397,7 @@ All paths start with `/api/v1`. Send the access token as `Authorization: Bearer 
 | `PATCH /predictions/{id}/review` | Record the analyst's verdict |
 | `GET /predictions/export.csv` | Export, safe to open in a spreadsheet |
 | `POST /guard/score` | Approve, review or block one payment from the card's history |
-| `GET /guard/recent`, `/guard/policy` | Latest decisions; cost settings and what they would have done |
+| `GET /guard/recent`, `/guard/summary`, `/guard/policy` | Latest decisions; totals and how often a flag was right; cost settings |
 | `POST /guard/policy/preview`, `PATCH /guard/policy` | Try costs; save them (administrators only) |
 | `GET /model`, `/model/samples`, `/model/drift` | Model card, example transactions, drift |
 | `POST /credit/{business,cardholder,company}/score`, `/batch` | Repayment risk for one borrower or up to 1,000 |

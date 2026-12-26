@@ -698,5 +698,8 @@
  "You already have the most API keys allowed. Delete one first.": "आपके पास पहले से अधिकतम API कुंजियाँ हैं। पहले एक हटाएँ।",
  "You cannot turn off your own account.": "आप अपना खुद का खाता बंद नहीं कर सकते।",
  "Turn off": "बंद करें",
- "Turn on": "चालू करें"
+ "Turn on": "चालू करें",
+ "Summary of decisions": "निर्णयों का सार",
+ "Found to be fraud": "धोखाधड़ी निकले",
+ "Of the payments you judged, {share} were fraud.": "आपके जाँचे गए भुगतानों में से {share} धोखाधड़ी थे।"
 }

@@ -698,5 +698,8 @@
  "You already have the most API keys allowed. Delete one first.": "لديك بالفعل أقصى عدد مسموح من مفاتيح API. احذف واحدًا أولًا.",
  "You cannot turn off your own account.": "لا يمكنك إيقاف حسابك أنت.",
  "Turn off": "إيقاف",
- "Turn on": "تفعيل"
+ "Turn on": "تفعيل",
+ "Summary of decisions": "ملخص القرارات",
+ "Found to be fraud": "تبيّن أنها احتيال",
+ "Of the payments you judged, {share} were fraud.": "من المدفوعات التي حكمت عليها، {share} كانت احتيالًا."
 }

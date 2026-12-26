@@ -25,6 +25,11 @@ def recent(user: User, guard: Guard, limit: Annotated[int, Query(ge=1, le=100)] 
     return [GuardResponse.of(decision) for decision in guard.recent(limit)]
 
 
+@router.get("/summary", dependencies=[user_limit("limit_default")])
+def summary(user: User, guard: Guard) -> dict[str, int]:
+    return guard.tally()
+
+
 @router.patch("/{decision_id}/review", dependencies=[user_limit("limit_default")])
 def review(decision_id: int, body: GuardReview, user: User, guard: Guard) -> GuardResponse:
     return GuardResponse.of(guard.review(decision_id, body.verdict, user.username))

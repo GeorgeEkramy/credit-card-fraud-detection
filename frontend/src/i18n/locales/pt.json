@@ -698,5 +698,8 @@
  "You already have the most API keys allowed. Delete one first.": "Você já tem o máximo de chaves de API permitido. Apague uma primeiro.",
  "You cannot turn off your own account.": "Você não pode desativar a própria conta.",
  "Turn off": "Desativar",
- "Turn on": "Ativar"
+ "Turn on": "Ativar",
+ "Summary of decisions": "Resumo das decisões",
+ "Found to be fraud": "Confirmados como fraude",
+ "Of the payments you judged, {share} were fraud.": "Dos pagamentos que você julgou, {share} eram fraude."
 }

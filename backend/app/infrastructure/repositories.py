@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
+from fraud_ml.guard_policy import ACTIONS
+
 from ..domain.entities import (
     ApiKey,
     Assessment,
@@ -362,6 +364,18 @@ class SqlCardHistory:
         )
         rows = self._session.execute(self._mine(query).order_by(GuardRow.id.desc()).limit(limit))
         return [_guard_decision(row, verdict) for row, verdict in rows]
+
+    def tally(self):
+        by_action = select(GuardRow.action, func.count()).group_by(GuardRow.action)
+        by_verdict = (
+            select(GuardReviewRow.verdict, func.count())
+            .join(GuardRow, GuardReviewRow.decision_id == GuardRow.id)
+            .group_by(GuardReviewRow.verdict)
+        )
+        counts = dict.fromkeys((*ACTIONS, *(v.value for v in Verdict)), 0)
+        for query in (by_action, by_verdict):
+            counts.update(dict(self._session.execute(self._mine(query)).all()))
+        return counts
 
     def review(self, decision_id, verdict, reviewer):
         row = self._session.get(GuardRow, decision_id)
