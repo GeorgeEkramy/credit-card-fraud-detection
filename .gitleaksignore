@@ -1,2 +1,4 @@
 # False positive: the line assigns a reference to a generated random_password resource, not a value.
 14900c750eb11ca39234dd86a758c26471b6e9d9:infra/azure/main.tf:hashicorp-tf-password:30
+# False positive: the made-up signing secret that the tests run with ("test-secret-..."), in an old commit.
+e2860b947f8f0b88d140750e3adfea4b933c4d09:backend/tests/conftest.py:generic-api-key:18
