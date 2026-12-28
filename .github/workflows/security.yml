@@ -6,6 +6,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 4 * * 1" # new advisories appear even when the code does not change
+  workflow_dispatch: # to check a fix without waiting for the schedule
 
 permissions:
   contents: read
